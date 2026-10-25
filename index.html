@@ -243,6 +243,44 @@
   background:linear-gradient(135deg,#D0AE72 0%,#B8965F 55%,#9C7E46 100%) !important;
 }
 
+/* Theme: Glass — กระจกฝ้าบนพื้นเทาฟ้า + การ์ด/เมนู 4 สี ฟ้า·เขียว·เหลือง·ม่วง (จาก RFR S__77324294) */
+[data-theme="glass"] {
+  --bg-top:    #F1F4F9;
+  --bg-bottom: #DCE4EF;
+  --accent:    #2F6FE4;
+  --accent-2:  #5B9BF8;
+  --accent-soft: #DCE8FD;
+  --accent-ink: #1F4FB0;
+  --card: rgba(255,255,255,.62);
+  --card-border: rgba(255,255,255,.95);
+  --n50:#F5F7FB; --n100:#E7ECF3; --n200:#CBD4E1; --n300:#9AA6B8; --n400:#5F6E85; --n600:#36445C; --n800:#0F1B33;
+  --neu-shadow:    0 12px 30px rgba(30,50,90,.10), 0 2px 6px rgba(30,50,90,.05);
+  --neu-shadow-sm: 0 6px 16px rgba(30,50,90,.08);
+  --neu-inset:     inset 2px 2px 6px rgba(30,50,90,.10), inset -2px -2px 6px rgba(255,255,255,.85);
+  --gl-blue:   linear-gradient(135deg,#5B9BF8 0%,#2F6FE4 100%);
+  --gl-green:  linear-gradient(135deg,#4CC596 0%,#1F9A6E 100%);
+  --gl-amber:  linear-gradient(135deg,#FFD66B 0%,#F2AE33 100%);
+  --gl-violet: linear-gradient(135deg,#8E80F7 0%,#5A49D6 100%);
+}
+[data-theme="glass"] #topbar { background:rgba(241,244,249,.6); border-bottom-color:rgba(255,255,255,.8); }
+[data-theme="glass"] #bottomNav { background:rgba(255,255,255,.6); border-color:rgba(255,255,255,.95); }
+[data-theme="glass"] .icon-btn { background:rgba(255,255,255,.7); border-color:rgba(255,255,255,.95); color:var(--accent-ink); }
+[data-theme="glass"] .card, [data-theme="glass"] .sum-tile { backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); }
+/* การ์ดตัวเลขย่อย = แผ่นสี 4 สีวนกัน (ตัวใหญ่ accent = ฟ้า) */
+[data-theme="glass"] .sum-tile.accent, [data-theme="glass"] .dash-hero { background:var(--gl-blue) !important; box-shadow:0 14px 30px rgba(47,111,228,.30); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent) { border-color:rgba(255,255,255,.35) !important; box-shadow:0 10px 24px rgba(30,50,90,.16); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+1) { background:var(--gl-blue); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+2) { background:var(--gl-green); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+3) { background:var(--gl-amber); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+4) { background:var(--gl-violet); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent) .st-label,
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent) .st-note { color:rgba(255,255,255,.88); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent) .st-val { color:#fff !important; }
+/* เหลือง: ตัวขาวอ่านไม่ออก → ใช้ตัวน้ำตาลเข้ม */
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+3) .st-label,
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+3) .st-note { color:rgba(61,42,0,.78); }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+3) .st-val { color:#3D2A00 !important; }
+
 /* ── Donut ring palettes — สลับโทนตามธีมทุกธีม (3 เฉดธีม + 1 ตัดสีอุ่น) ── */
 :root            { --ring-1:#1E8F84; --ring-2:#3FB6AD; --ring-3:#79CBD0; --ring-4:#E0A33E; }
 [data-theme="mint"]    { --ring-1:#1F8A66; --ring-2:#3DB48E; --ring-3:#86D3B6; --ring-4:#E0A33E; }
@@ -255,6 +293,7 @@
 [data-theme="studio"]  { --ring-1:#9A3F26; --ring-2:#C5573A; --ring-3:#E0916F; --ring-4:#C9A35B; }
 [data-theme="slate"]   { --ring-1:#46B3A4; --ring-2:#6FD0C6; --ring-3:#93C7EA; --ring-4:#E0B86A; }
 [data-theme="royal"]   { --ring-1:#243A5E; --ring-2:#3E6390; --ring-3:#85A1C8; --ring-4:#B8965F; }
+[data-theme="glass"]   { --ring-1:#2F6FE4; --ring-2:#1F9A6E; --ring-3:#5A49D6; --ring-4:#F2AE33; }
 
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html { scroll-behavior:smooth; color-scheme:light only; -webkit-text-size-adjust:100%; }
@@ -1072,6 +1111,17 @@ body {
 /* ธีม Royal: ปุ่มที่เลือก = pill ทอง บนแถบกรมท่า */
 [data-theme="royal"] .nav-btn { color:rgba(255,255,255,.62); }
 [data-theme="royal"] .nav-btn.on { background:linear-gradient(135deg,#CDA86A,#B8965F); color:#1B2840; box-shadow:0 4px 14px rgba(184,150,95,.4); }
+/* ธีม Glass: ปุ่มเมนูแต่ละปุ่มมีสีของตัวเอง (ไอคอนสีตอนไม่เลือก · pill สีเต็มตอนเลือก) */
+[data-theme="glass"] #nav-list      { --nb:var(--gl-blue);   --nc:#2F6FE4; }
+[data-theme="glass"] #nav-daily     { --nb:var(--gl-green);  --nc:#1F9A6E; }
+[data-theme="glass"] #nav-add       { --nb:linear-gradient(135deg,#2A3A5E,#0F1B33); --nc:#0F1B33; }
+[data-theme="glass"] #nav-monthly   { --nb:var(--gl-amber);  --nc:#C98A12; }
+[data-theme="glass"] #nav-dashboard { --nb:var(--gl-violet); --nc:#5A49D6; }
+[data-theme="glass"] .nav-btn { color:var(--n400); }
+[data-theme="glass"] .nav-btn .nav-icon { color:var(--nc); }
+[data-theme="glass"] .nav-btn.on { background:var(--nb); color:#fff; box-shadow:0 6px 16px rgba(30,50,90,.22); }
+[data-theme="glass"] .nav-btn.on .nav-icon { color:inherit; }
+[data-theme="glass"] #nav-monthly.on { color:#3D2A00; }
 
 /* ── ธีมมืด (Slate): เส้นขอบสีขาวรอบรายการทุกวัน + เมนู ── */
 [data-theme="slate"] .rec { border-color:rgba(255,255,255,.65); border-left-width:4px; }
@@ -2104,8 +2154,8 @@ function deleteAll() {
 const APP = {
 
   cycleTheme() {
-    const themes = ['skyline','mint','lavender','pearl','cloud','studio','slate','float','mix','sunrise','royal'];
-    const names = {skyline:'Skyline', mint:'Mint Sage', lavender:'Lavender', pearl:'Pearl', cloud:'Cloud', studio:'Studio', slate:'Slate', float:'Float', mix:'Mix', sunrise:'Sunrise', royal:'Royal'};
+    const themes = ['skyline','mint','lavender','pearl','cloud','studio','slate','float','mix','sunrise','royal','glass'];
+    const names = {skyline:'Skyline', mint:'Mint Sage', lavender:'Lavender', pearl:'Pearl', cloud:'Cloud', studio:'Studio', slate:'Slate', float:'Float', mix:'Mix', sunrise:'Sunrise', royal:'Royal', glass:'Glass'};
     const cur = document.documentElement.getAttribute('data-theme') || 'skyline';
     const next = themes[(themes.indexOf(cur) + 1) % themes.length];
     document.documentElement.setAttribute('data-theme', next);

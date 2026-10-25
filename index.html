@@ -266,9 +266,68 @@
 [data-theme="glass"] #bottomNav { background:rgba(255,255,255,.6); border-color:rgba(255,255,255,.95); }
 [data-theme="glass"] .icon-btn { background:rgba(255,255,255,.7); border-color:rgba(255,255,255,.95); color:var(--accent-ink); }
 [data-theme="glass"] .card, [data-theme="glass"] .sum-tile { backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); }
-/* การ์ดตัวเลขย่อย = แผ่นสี 4 สีวนกัน (ตัวใหญ่ accent = ฟ้า) */
-[data-theme="glass"] .sum-tile.accent, [data-theme="glass"] .dash-hero { background:var(--gl-blue) !important; box-shadow:0 14px 30px rgba(47,111,228,.30); }
-[data-theme="glass"] .sum-grid > .sum-tile:not(.accent) { border-color:rgba(255,255,255,.35) !important; box-shadow:0 10px 24px rgba(30,50,90,.16); }
+/* ไอคอน/เมนูของ Glass — ธีมอื่นซ่อนหมด */
+.gl-hero-ico, .st-ico, .gl-menu { display:none; }
+/* Hero = กระจกฝ้าขาว ตัวเลขกรมท่าใหญ่ + ไอคอนกราฟมุมขวา */
+[data-theme="glass"] .sum-tile.accent, [data-theme="glass"] .dash-hero {
+  position:relative; background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.55)) !important;
+  border:1px solid rgba(255,255,255,.95) !important; color:var(--n800);
+  box-shadow:0 18px 40px rgba(30,50,90,.14), inset 0 1px 0 #fff !important;
+}
+[data-theme="glass"] .sum-tile.accent .st-label { color:var(--n800); font-weight:800; font-size:14px; padding-right:70px; }
+[data-theme="glass"] .sum-tile.accent .st-val { color:var(--n800) !important; font-weight:900; }
+[data-theme="glass"] .sum-tile.accent .st-note,
+[data-theme="glass"] .sum-tile.accent > div[style*="255,255,255"],
+[data-theme="glass"] .dash-hero-meta, [data-theme="glass"] .hud-upd { color:var(--n400) !important; }
+[data-theme="glass"] .dash-trend { background:#E3F6EC !important; }
+[data-theme="glass"] .hero-spark path[stroke] { stroke:#2F6FE4; }
+[data-theme="glass"] .hero-spark stop { stop-color:#2F6FE4; }
+[data-theme="glass"] .hud-chip { background:#E4EDFA; box-shadow:inset 0 1px 0 #fff; }
+[data-theme="glass"] .hud-chip b { color:var(--n800); }
+[data-theme="glass"] .hud-chip span { color:var(--n400); }
+[data-theme="glass"] .gl-hero-ico {
+  display:flex; position:absolute; top:16px; right:16px; width:58px; height:58px; border-radius:18px;
+  align-items:center; justify-content:center; color:#fff; background:var(--gl-blue);
+  box-shadow:0 10px 22px rgba(47,111,228,.35), inset 0 1px 0 rgba(255,255,255,.5); transform:rotate(-6deg);
+}
+[data-theme="glass"] .gl-hero-ico svg { width:30px; height:30px; }
+/* การ์ดตัวเลขย่อย = แผ่นสี 4 สีวนกัน + ไอคอนในวงกลมขาวใส */
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent) { position:relative; border-color:rgba(255,255,255,.45) !important; box-shadow:0 10px 24px rgba(30,50,90,.16), inset 0 1px 0 rgba(255,255,255,.35); }
+[data-theme="glass"] .st-ico {
+  display:flex; width:40px; height:40px; border-radius:50%; margin-bottom:10px;
+  align-items:center; justify-content:center; color:#fff;
+  background:rgba(255,255,255,.25); border:1px solid rgba(255,255,255,.45);
+}
+[data-theme="glass"] .st-ico svg { width:20px; height:20px; }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+3) .st-ico { color:#3D2A00; background:rgba(255,255,255,.4); }
+/* เมนูลัด 4 สี (หน้าสรุป) */
+[data-theme="glass"] .gl-menu { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 14px; }
+.gl-mt {
+  position:relative; text-align:left; border:1px solid rgba(255,255,255,.45); border-radius:20px;
+  padding:14px 14px 13px; color:#fff; font-family:var(--font); cursor:pointer;
+  display:flex; flex-direction:column; gap:2px; min-height:122px;
+  box-shadow:0 10px 24px rgba(30,50,90,.16), inset 0 1px 0 rgba(255,255,255,.35); transition:transform .15s;
+}
+.gl-mt:active { transform:scale(.97); }
+.gl-mt.gl-c0 { background:var(--gl-blue); }
+.gl-mt.gl-c1 { background:var(--gl-green); }
+.gl-mt.gl-c2 { background:var(--gl-amber); color:#3D2A00; }
+.gl-mt.gl-c3 { background:var(--gl-violet); }
+.gl-mt-ico { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-bottom:auto; background:rgba(255,255,255,.25); border:1px solid rgba(255,255,255,.5); }
+.gl-mt-ico svg { width:22px; height:22px; }
+.gl-mt-chev { position:absolute; top:22px; right:12px; opacity:.85; }
+.gl-mt-chev svg { width:18px; height:18px; }
+.gl-mt b { font-size:15px; font-weight:800; margin-top:12px; }
+.gl-mt-sub { font-size:11px; opacity:.85; }
+/* หัวข้อการ์ด: ไอคอนในวงกลมสีอ่อน */
+[data-theme="glass"] .dash-ico { box-shadow:inset 0 1px 0 #fff; }
+[data-theme="glass"] .dash-ico.c-green  { background:#DDF3EA; }
+[data-theme="glass"] .dash-ico.c-red    { background:#FCE3EA; }
+[data-theme="glass"] .dash-ico.c-blue   { background:#DCE8FD; }
+[data-theme="glass"] .dash-ico.c-orange { background:#FDEBD6; }
+[data-theme="glass"] .dash-inner { background:rgba(255,255,255,.45); box-shadow:inset 0 1px 3px rgba(30,50,90,.06); }
+[data-theme="glass"] .rate3 div { background:#E4EDFA; box-shadow:inset 0 1px 0 #fff; }
+[data-theme="glass"] .sum-grid > .sum-tile:not(.accent) { border-color:rgba(255,255,255,.45) !important; }
 [data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+1) { background:var(--gl-blue); }
 [data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+2) { background:var(--gl-green); }
 [data-theme="glass"] .sum-grid > .sum-tile:not(.accent):nth-child(4n+3) { background:var(--gl-amber); }
@@ -1118,10 +1177,12 @@ body {
 [data-theme="glass"] #nav-monthly   { --nb:var(--gl-amber);  --nc:#C98A12; }
 [data-theme="glass"] #nav-dashboard { --nb:var(--gl-violet); --nc:#5A49D6; }
 [data-theme="glass"] .nav-btn { color:var(--n400); }
-[data-theme="glass"] .nav-btn .nav-icon { color:var(--nc); }
+[data-theme="glass"] .nav-btn .nav-icon { color:#fff; width:30px; height:30px; border-radius:50%; background:var(--nb); box-shadow:0 3px 8px rgba(30,50,90,.18); }
+[data-theme="glass"] .nav-btn .nav-icon svg { width:16px; height:16px; }
+[data-theme="glass"] #nav-list .nav-icon svg { width:17px; height:17px; }
 [data-theme="glass"] .nav-btn.on { background:var(--nb); color:#fff; box-shadow:0 6px 16px rgba(30,50,90,.22); }
-[data-theme="glass"] .nav-btn.on .nav-icon { color:inherit; }
-[data-theme="glass"] #nav-monthly.on { color:#3D2A00; }
+[data-theme="glass"] .nav-btn.on .nav-icon { background:rgba(255,255,255,.25); box-shadow:none; color:inherit; }
+[data-theme="glass"] #nav-monthly.on, [data-theme="glass"] #nav-monthly .nav-icon { color:#3D2A00; }
 
 /* ── ธีมมืด (Slate): เส้นขอบสีขาวรอบรายการทุกวัน + เมนู ── */
 [data-theme="slate"] .rec { border-color:rgba(255,255,255,.65); border-left-width:4px; }
@@ -2964,23 +3025,28 @@ function renderMonthly() {
   contEl.innerHTML = `
     <div class="sum-grid">
       <div class="sum-tile accent full">
+        <span class="gl-hero-ico">${GL_ICONS.wallet}</span>
         <div class="st-label">รวมรายได้ทั้งหมด (ก่อนหัก ปกส.)</div>
         <div class="st-val xl">${fmtBaht(totalIncome)}</div>
         <div style="color:rgba(255,255,255,.6);font-size:10.5px;margin-top:4px;">${recs.length} วันทำงาน · OT รวม ${totalOTHours.toFixed(2)} ชม</div>
       </div>
       <div class="sum-tile">
+        <span class="st-ico">${GL_ICONS.clock}</span>
         <div class="st-label">OT รวม</div>
         <div class="st-val">${fmtBaht(totalOT)}</div>
       </div>
       <div class="sum-tile">
+        <span class="st-ico">${GL_ICONS.van}</span>
         <div class="st-label">ค่าเดินทางรวม</div>
         <div class="st-val">${fmtBaht(totalTrAll)}</div>
       </div>
       <div class="sum-tile">
+        <span class="st-ico">${GL_ICONS.trend}</span>
         <div class="st-label">รายได้สุทธิ</div>
         <div class="st-val">${fmtBaht(netAfterSoc)}</div>
       </div>
       <div class="sum-tile">
+        <span class="st-ico">${GL_ICONS.wallet}</span>
         <div class="st-label">งวดสอง</div>
         <div class="st-val" style="color:var(--accent)">${fmtBaht(secondPmt)}</div>
       </div>
@@ -3020,10 +3086,12 @@ function renderMonthly() {
     <div class="sec-title">แบ่งงวดจ่าย</div>
     <div class="sum-grid" style="margin-bottom:20px">
       <div class="sum-tile">
+        <span class="st-ico">${GL_ICONS.cal}</span>
         <div class="st-label">งวดแรก</div>
         <div class="st-val">${fmtBaht(FIRST_PMT)}</div>
       </div>
       <div class="sum-tile" style="border-color:var(--accent-2);">
+        <span class="st-ico">${GL_ICONS.wallet}</span>
         <div class="st-label">งวดสอง</div>
         <div class="st-val" style="color:var(--accent)">${fmtBaht(secondPmt)}</div>
         <div class="st-note">คงเหลือ - งวดแรก</div>
@@ -3064,6 +3132,32 @@ const DASH_ICONS = {
   zap:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
   days:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>'
 };
+
+// ไอคอนของธีม Glass (ไอคอนวงกลมบนการ์ด/เมนู) — ธีมอื่นซ่อน .gl-hero-ico/.st-ico/.gl-menu ไว้
+const _gi = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const GL_ICONS = {
+  chart:  _gi('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15l3-3 3 2 4-5"/><path d="M14 9h3v3"/>'),
+  wallet: _gi('<path d="M3 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16.5" cy="13.5" r="1.3"/>'),
+  clock:  _gi('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  van:    _gi('<path d="M2 16V8a2 2 0 0 1 2-2h11l5 5v5h-2"/><path d="M15 6v5h5"/><circle cx="7" cy="17" r="2"/><circle cx="16" cy="17" r="2"/><path d="M9 17h5"/>'),
+  trend:  _gi('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'),
+  cal:    _gi('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+  doc:    _gi('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),
+  wheel:  _gi('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.2v6.4M5.6 18.4l4.3-4.3M18.4 18.4l-4.3-4.3"/>'),
+  chev:   _gi('<path d="M9 6l6 6-6 6"/>'),
+};
+// เมนูลัด 4 สี (โชว์เฉพาะธีม Glass) — ตามรูป RFR S__77324294
+function glMenuHTML() {
+  const items = [
+    ['list',    'doc',   'รายการ',   'ทุกวันที่บันทึกไว้'],
+    ['daily',   'cal',   'รายวัน',   'เงินแต่ละวัน'],
+    ['add',     'wheel', 'บันทึกเวลา', 'ลงเวลาเข้า-ออก'],
+    ['monthly', 'chart', 'รายเดือน', 'สรุปไว้แคปส่งบอส'],
+  ];
+  return `<div class="gl-menu">${items.map(([tab, ic, t, s], i) =>
+    `<button class="gl-mt gl-c${i}" onclick="APP.tab('${tab}')"><span class="gl-mt-ico">${GL_ICONS[ic]}</span><span class="gl-mt-chev">${GL_ICONS.chev}</span><b>${t}</b><span class="gl-mt-sub">${s}</span></button>`
+  ).join('')}</div>`;
+}
 
 // สร้างหัวข้อการ์ด: ไอคอนวงกลม + ชื่อ (+ ปุ่มหุบ-กางถ้าระบุ key)
 function dashHead(icon, color, title, collapseKey) {
@@ -3692,6 +3786,7 @@ function renderDashboard() {
   let html = yearBar + `
     <!-- HERO -->
     <div class="card sum-tile accent full dash-hero" style="margin-bottom:14px">
+      <span class="gl-hero-ico">${GL_ICONS.chart}</span>
       <div class="st-label">รายได้สุทธิสะสม${yf==='all'?'ทั้งหมด':' ปี '+(yf+543)}</div>
       <div class="st-val xl">${fmtBaht(totalNet)}</div>
       <div class="dash-hero-meta">
@@ -3706,6 +3801,8 @@ function renderDashboard() {
       </div>
       <div class="hud-upd">ข้อมูล ณ ${nowStr}</div>
     </div>
+
+    ${glMenuHTML()}
 
     ${dashAnalysisHTML(periodTotals, totalOTPaid, totalGross, periodLabel)}
 

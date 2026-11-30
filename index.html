@@ -1467,6 +1467,11 @@ input:focus:not(:focus-visible) { outline: none; }
 .rt-edit input { width:100%; padding:9px 10px; font-size:15px; font-weight:700; font-family:var(--font); color:var(--n800);
   background:transparent; border:none; border-radius:var(--r-xs); box-shadow:var(--neu-inset); -webkit-appearance:none; }
 .rt-warn { font-size:11px; color:var(--err); margin-bottom:8px; }
+.rt-info { font-size:11px; color:var(--n600); margin-bottom:8px; line-height:1.5; }
+.rt-pend { margin:12px 0; padding:10px 12px; border-radius:12px; border:1px dashed var(--accent); }
+.rt-pend .rt-btn { width:100%; margin-top:8px; }
+.rt-pl { display:flex; justify-content:space-between; font-size:12px; color:var(--n600); padding:3px 0; }
+.rt-pl b { color:var(--n800); }
 .rt-btns { display:flex; gap:8px; margin-bottom:12px; }
 .rt-btn { flex:1; padding:10px; font-size:13px; font-weight:700; font-family:var(--font); cursor:pointer;
   border:none; border-radius:var(--r-sm); background:var(--accent-soft); color:var(--accent-ink); }
@@ -1834,7 +1839,7 @@ function getDayType(dateStr) {
    09:00–18:00: วันปกติ = งานหลัก(ไม่นับ) · วันพุธ/นักขัต ×150
    18:00+ (รวมข้ามคืน): ×200 ทุกวัน */
 function specialOT(tin, tout, date, rate) {
-  const C = STATE.config || DEFAULT_CFG;
+  const C = cfgOn(date);
   const OT150 = parseFloat(C.OT150_RATE) || 150;
   const OT200 = parseFloat(C.OT200_RATE) || 200;
   const evRate = (+rate === 150) ? OT150 : OT200;   // เรทหลัง 18:00: ฿150 นัดล่วงหน้า / ฿200 กระทันหัน
@@ -1858,7 +1863,7 @@ function specialOT(tin, tout, date, rate) {
 
 /* ── แยกช่วง OT งานปกติ (ไม่ติ๊ก) ตามชนิดวัน — ใช้แสดงใบเสร็จ + ให้ calcOT ใช้ (แหล่งเดียว) ── */
 function dayOTBands(date, tin, tout) {
-  const C = STATE.config || DEFAULT_CFG;
+  const C = cfgOn(date);
   const R100 = parseFloat(C.OT100_RATE) || 100, R150 = parseFloat(C.OT150_RATE) || 150, R200 = parseFloat(C.OT200_RATE) || 200;
   let i = toDecimal(tin), o = toDecimal(tout); if (o <= i) o += 24;
   const type = getDayType(date);
@@ -1881,7 +1886,7 @@ function dayOTBands(date, tin, tout) {
 }
 
 function calcOT(rec) {
-  const C = STATE.config || DEFAULT_CFG;
+  const C = cfgOn(rec.date);
   const OT100 = parseFloat(C.OT100_RATE) || 100;
   const OT150 = parseFloat(C.OT150_RATE) || 150;
   const OT200 = parseFloat(C.OT200_RATE) || 200;
@@ -1993,6 +1998,22 @@ function periodLabel(p) {
   const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   return `${months[parseInt(month)-1]} ${parseInt(year) + 543}`;
 }
+/* ── เรทตามรอบจ่าย (เจ้าของสั่ง 30 พ.ย. 69: แก้เรทแล้วคิดเฉพาะเดือนถัดไป ห้ามย้อนหลังเด็ดขาด) ──
+   ค่าในชีต Config = เรทตั้งต้น ใช้กับทุกรอบเก่า (แอปไม่เขียนทับแล้ว)
+   แก้เรท = ลงชีต RateSchedule {from:'YYYY-MM' รอบแรกที่ใช้, key, value} → รอบก่อน from ไม่เปลี่ยนเลย
+   ทุกที่ที่คิดเงินต้องเอาเรทจาก cfgAt(รอบ) / cfgOn(วันที่) ห้ามอ่าน STATE.config ตรง ๆ */
+function periodAdd(p, n) {
+  const [y, m] = p.split('-').map(Number), t = y * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
+}
+function cfgAt(period) {
+  const C = STATE.config || DEFAULT_CFG, out = { ...C };
+  (C.rateSched || []).filter(s => s.from <= period)
+    .sort((a, b) => a.from.localeCompare(b.from))
+    .forEach(s => { out[s.key] = +s.value; });
+  return out;
+}
+function cfgOn(date) { return cfgAt(getPeriod(date)); }
 // ป้ายย่อภาษาไทย พ.ศ. 2 หลัก เช่น "พ.ค.69"
 function periodShortTH(p) {
   const [year, month] = p.split('-');
@@ -2682,11 +2703,20 @@ function otRules(C) {
     transport: +C.TRANSPORT || 200
   };
 }
-const RATE_FIELDS = [['OT100_RATE','OT ×1.0'], ['OT150_RATE','OT ×1.5'], ['OT200_RATE','OT ×2.0'], ['TRANSPORT','ค่าเดินทาง']];
+// [คีย์, ชื่อ, ค่าต่ำสุด, ค่าสูงสุด] — เบี้ยขยัน/ปกส. ตั้งเป็น 0 ได้ · หลังบ้านเช็คซ้ำด้วยเกณฑ์เดียวกัน (RATE_LIMITS ใน Code.gs)
+const RATE_FIELDS = [['OT100_RATE','OT ×1.0',1,10000], ['OT150_RATE','OT ×1.5',1,10000], ['OT200_RATE','OT ×2.0',1,10000], ['TRANSPORT','ค่าเดินทาง',1,10000],
+  ['SALARY','เงินเดือน',1,1000000], ['ALLOWANCE','เบี้ยขยัน',0,1000000], ['SOCIAL_SEC','ปกส.',0,100000], ['FIRST_PAYMENT','งวดแรก',1,1000000]];
+// รอบจ่ายที่กำลังวิ่งอยู่ (วันที่ตามเครื่อง ไม่ใช้ todayStr ที่เป็น UTC) · แก้เรท = มีผลรอบถัดไปเท่านั้น
+function curPeriod_() { const d = new Date(); return getPeriod(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`); }
+function periodStartTxt_(p) {   // รอบ "ม.ค. 2570" เริ่มงานวันที่ 26 ธ.ค. 2569
+  const q = periodAdd(p, -1), [y, m] = q.split('-').map(Number);
+  return `26 ${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][m-1]} ${y + 543}`;
+}
 function renderConfigCard() {
   const el = document.getElementById('cfgContent');
   if (!el) return;
-  const C = STATE.config, R = otRules(C);
+  const cur = curPeriod_(), next = periodAdd(cur, 1);
+  const C = cfgAt(cur), N = cfgAt(next), R = otRules(C);
   const TIER = { 1: '×1.0', 15: '×1.5', 2: '×2.0' };
   const cell = (t, v) => t ? `<td><b>${fmtBaht(v)}</b><i>${TIER[t]}</i></td>` : '<td class="rt-off">—</td>';
   const table = (title, rows) => `
@@ -2695,53 +2725,69 @@ function renderConfigCard() {
       <tr><th></th><th>วันธรรมดา</th><th>พุธ / นักขัต</th></tr>
       ${rows.map(r => `<tr><td class="rt-time">${r.label}</td>${cell(r.tn, r.normal)}${cell(r.th, r.holiday)}</tr>`).join('')}
     </table>`;
+  // เรทที่ตั้งไว้ล่วงหน้า ยังไม่ถึงรอบ — โชว์ให้เห็นเสมอ กันลืม
+  const pend = RATE_FIELDS.filter(([k]) => +N[k] !== +C[k]);
+  const pendBox = pend.length ? `
+    <div class="rt-pend">
+      <div class="rt-title">รอมีผล รอบ ${periodLabel(next)} (งานตั้งแต่ ${periodStartTxt_(next)})</div>
+      ${pend.map(([k, n]) => `<div class="rt-pl"><span>${n}</span><b>${fmtBaht(C[k])} → ${fmtBaht(N[k])}</b></div>`).join('')}
+      ${STATE.rateEdit ? '' : `<button class="rt-btn" id="rtCancel" onclick="rateCancel()">ยกเลิกเรทที่รอมีผล</button>`}
+    </div>` : '';
   const editing = !!STATE.rateEdit;
   el.innerHTML = `
     ${table('งานปกติ', R.normal)}
     ${table('งานเหมา ⚡', R.special)}
     <div class="rt-note">ค่าเดินทาง <b>${fmtBaht(R.transport)}</b> · เลิกงานช่วง 23:00–09:00</div>
-    ${editing ? `
-      <div class="rt-edit">
-        ${RATE_FIELDS.map(([k, n]) => `<label>${n}<input type="number" inputmode="decimal" id="rt_${k}" value="${+C[k] || ''}"></label>`).join('')}
-      </div>
-      <div class="rt-warn">เปลี่ยนเรทแล้ว ยอดทุกเดือนย้อนหลังจะคิดใหม่ด้วยเรทนี้</div>
-      <div class="rt-btns">
-        <button class="rt-btn" onclick="rateEdit(false)">ยกเลิก</button>
-        <button class="rt-btn rt-save" id="rtSave" onclick="rateSave()">บันทึกเรท</button>
-      </div>` : `
-      <div class="rt-btns"><button class="rt-btn" onclick="rateEdit(true)">แก้เรท</button></div>`}
     <div class="rt-base">
       <span>เงินเดือน</span><b>${fmtBaht(C.SALARY)}</b>
       <span>เบี้ยขยัน</span><b>${fmtBaht(C.ALLOWANCE)}</b>
       <span>ปกส.</span><b>${fmtBaht(C.SOCIAL_SEC)}</b>
       <span>งวดแรก</span><b>${fmtBaht(C.FIRST_PAYMENT)}</b>
-    </div>`;
+    </div>
+    ${pendBox}
+    ${editing ? `
+      <div class="rt-edit">
+        ${RATE_FIELDS.map(([k, n, lo, hi]) => `<label>${n}<input type="number" inputmode="decimal" min="${lo}" max="${hi}" id="rt_${k}" value="${+N[k]}"></label>`).join('')}
+      </div>
+      <div class="rt-info">มีผลตั้งแต่รอบ <b>${periodLabel(next)}</b> (งานวันที่ ${periodStartTxt_(next)} เป็นต้นไป) · รอบ ${periodLabel(cur)} ที่กำลังทำอยู่และทุกเดือนก่อนหน้า ใช้เรทเดิม ไม่คิดใหม่</div>
+      <div class="rt-btns">
+        <button class="rt-btn" onclick="rateEdit(false)">ยกเลิก</button>
+        <button class="rt-btn rt-save" id="rtSave" onclick="rateSave()">บันทึกเรท</button>
+      </div>` : `
+      <div class="rt-btns"><button class="rt-btn" onclick="rateEdit(true)">แก้เรท / เงินเดือน</button></div>`}`;
 }
 function rateEdit(on) { STATE.rateEdit = on; renderConfigCard(); }
-async function rateSave() {
-  const rates = {}, C = STATE.config;
-  for (const [k, n] of RATE_FIELDS) {
-    const v = parseFloat(document.getElementById('rt_' + k).value);
-    if (!(v > 0 && v <= 10000)) { toast(n + ' ไม่ถูกต้อง', 'err'); return; }
-    if (v !== +C[k]) rates[k] = v;
-  }
-  if (!Object.keys(rates).length) { rateEdit(false); return; }
-  const btn = document.getElementById('rtSave');
-  if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก…'; }
+async function rateSend_(body, btn, busy, idle, okMsg) {
+  if (btn) { btn.disabled = true; btn.textContent = busy; }
   try {
-    const res = await fetchWithTimeout(CONFIG.GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'setRates', rates }) });
+    const res = await fetchWithTimeout(CONFIG.GAS_URL, { method: 'POST', body: JSON.stringify(body) });
     const j = await res.json();
     if (!j.success) throw new Error(j.message || 'บันทึกไม่สำเร็จ');
-    STATE.config = { ...STATE.config, ...(j.data || rates) };
+    if (j.data) STATE.config = { ...STATE.config, ...j.data };
     STATE.rateEdit = false;
     saveLocal();
     APP._afterSync();
     if (STATE.currentPage === 'dashboard') renderDashboard();
-    toast('บันทึกเรทแล้ว ✓', 'ok');
+    toast(okMsg, 'ok');
   } catch(e) {
     toast('บันทึกไม่ได้: ' + (e.message || 'เน็ตมีปัญหา'), 'err');
-    if (btn) { btn.disabled = false; btn.textContent = 'บันทึกเรท'; }
+    if (btn) { btn.disabled = false; btn.textContent = idle; }
   }
+}
+async function rateSave() {
+  const rates = {}, N = cfgAt(periodAdd(curPeriod_(), 1));
+  for (const [k, n, lo, hi] of RATE_FIELDS) {
+    const raw = document.getElementById('rt_' + k).value, v = parseFloat(raw);
+    if (raw === '' || !(v >= lo && v <= hi)) { toast(n + ' ไม่ถูกต้อง', 'err'); return; }
+    if (v !== +N[k]) rates[k] = v;
+  }
+  if (!Object.keys(rates).length) { rateEdit(false); return; }
+  await rateSend_({ action: 'setRates', rates }, document.getElementById('rtSave'), 'กำลังบันทึก…', 'บันทึกเรท',
+    'บันทึกแล้ว ✓ มีผลรอบ ' + periodLabel(periodAdd(curPeriod_(), 1)));
+}
+async function rateCancel() {
+  if (!confirm('ยกเลิกเรทที่ตั้งไว้ล่วงหน้าทั้งหมด? (เรทที่ใช้อยู่ตอนนี้ไม่เปลี่ยน)')) return;
+  await rateSend_({ action: 'cancelRates' }, document.getElementById('rtCancel'), 'กำลังยกเลิก…', 'ยกเลิกเรทที่รอมีผล', 'ยกเลิกแล้ว ✓');
 }
 
 /* ── RENDER: LIST ── */
@@ -2995,12 +3041,13 @@ function renderMonthly() {
     return;
   }
 
-  const C2 = STATE.config;
+  const C2 = cfgAt(STATE.selectedPeriod);   // เรทของรอบที่ดูอยู่ ไม่ใช่เรทล่าสุด
   const TRANSPORT_RATE = +C2.TRANSPORT||200;
 
-  const C = STATE.config;
-  const SALARY=+C.SALARY||17000, ALLOWANCE=+C.ALLOWANCE||2000;
-  const SOCIAL_SEC=+C.SOCIAL_SEC||850, FIRST_PMT=+C.FIRST_PAYMENT||16150;
+  const C = C2;
+  // เบี้ยขยัน/ปกส. ตั้งเป็น 0 ได้ (|| จะเด้งกลับค่าเดิม) จึงใช้ ?? แทน
+  const SALARY=+C.SALARY||17000, ALLOWANCE=+(C.ALLOWANCE ?? 2000);
+  const SOCIAL_SEC=+(C.SOCIAL_SEC ?? 850), FIRST_PMT=+C.FIRST_PAYMENT||16150;
   const totalOT=tot100+tot150+tot200+totCustom;
   const totalTrAll=totTrans+totSpecial;
   const grossSalary=SALARY+ALLOWANCE;
@@ -3532,7 +3579,7 @@ function d2SocialSec() {
         <div><b>${left} งวด</b><span>เหลืออีก ≈ ${yLeft ? yLeft + ' ปี ' : ''}${mLeft ? mLeft + ' เดือน' : ''}</span></div>
         <div><b>${doneTxt || '—'}</b><span>ส่งครบ ได้สิทธิ์บำนาญ</span></div>
         <div><b>${fmtBaht(SS_TOTAL_PAID)}</b><span>ยอดที่ส่งสะสม</span></div>
-        <div><b>${fmtBaht(left * (+(STATE.config || DEFAULT_CFG).SOCIAL_SEC || 850))}</b><span>ต้องส่งอีก (เรทปัจจุบัน)</span></div>
+        <div><b>${fmtBaht(left * (+cfgAt(getPeriod(todayStr())).SOCIAL_SEC || 850))}</b><span>ต้องส่งอีก (เรทปัจจุบัน)</span></div>
       </div>
     </div>
   </div>`;
@@ -3640,10 +3687,8 @@ function renderDashboard() {
   const periods = Object.keys(byPeriod).sort();
 
   // คำนวณยอดแต่ละรอบ (ใช้ logic เดียวกับ renderMonthly)
-  const C = STATE.config || DEFAULT_CFG;
-  const SALARY = +C.SALARY || 17000;
-  const ALLOW  = +C.ALLOWANCE || 2000;
-  const SOC    = +C.SOCIAL_SEC || 850;
+  // เงินเดือน/เบี้ยขยัน/ปกส. คิดตามเรทของแต่ละรอบ (cfgAt) แล้วรวม — ห้ามคูณเรทล่าสุดด้วยจำนวนรอบ
+  let sumSal = 0, sumAllow = 0, sumSoc = 0;
 
   let totalGross = 0, totalNet = 0, totalOTPaid = 0, totalTransPaid = 0;
   let totalDays = 0, totalOTHours = 0, totalWorkHours = 0;
@@ -3679,6 +3724,9 @@ function renderDashboard() {
         allCustoms[name].hours += c.customHours;
       }
     });
+    const Cp = cfgAt(p);
+    const SALARY = +Cp.SALARY || 17000, ALLOW = +(Cp.ALLOWANCE ?? 2000), SOC = +(Cp.SOCIAL_SEC ?? 850);
+    sumSal += SALARY; sumAllow += ALLOW; sumSoc += SOC;
     const gross = SALARY + ALLOW + ot + tr + sp;
     const net = gross - SOC;
     totalGross += gross; totalNet += net;
@@ -3712,7 +3760,7 @@ function renderDashboard() {
   const trendArrow = trendUp ? '▲' : '▼';
 
   // ── donut: สัดส่วนรายได้ (Salary / OT / ค่าเดินทาง) ──
-  const baseAll = SALARY * periods.length + ALLOW * periods.length;
+  const baseAll = sumSal + sumAllow;
   const totalForDonut = baseAll + totalOTPaid + totalTransPaid;
   const pctBase  = totalForDonut > 0 ? (baseAll / totalForDonut * 100) : 0;
   const pctOT    = totalForDonut > 0 ? (totalOTPaid / totalForDonut * 100) : 0;
@@ -3757,8 +3805,8 @@ function renderDashboard() {
 
   // ── รายละเอียดรายได้รวม (section 5: ตาราง) ──
   const incRows = [
-    ['เงินเดือนรวม', SALARY*np],
-    ['เบี้ยขยันรวม', ALLOW*np],
+    ['เงินเดือนรวม', sumSal],
+    ['เบี้ยขยันรวม', sumAllow],
     [`OT×1.0 (${dHr100.toFixed(2)} ชม.)`, dTot100],
     [`OT×1.5 (${dHr150.toFixed(2)} ชม.)`, dTot150],
     [`OT×2.0 (${dHr200.toFixed(2)} ชม.)`, dTot200],
@@ -3773,7 +3821,7 @@ function renderDashboard() {
           <tr><th>รายการ</th><th>จำนวนเงิน</th></tr>
           ${incRows}
           <tr class="tot"><td>รวมทั้งหมด</td><td>${fmtBaht(totalGross)}</td></tr>
-          <tr class="neg"><td>หัก ปกส. (${np} รอบ)</td><td>-${fmtBaht(SOC*np)}</td></tr>
+          <tr class="neg"><td>หัก ปกส. (${np} รอบ)</td><td>-${fmtBaht(sumSoc)}</td></tr>
           <tr class="tot"><td>คงเหลือสุทธิ</td><td>${fmtBaht(totalNet)}</td></tr>
         </table>
       </div>

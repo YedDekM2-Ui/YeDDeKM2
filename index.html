@@ -3549,7 +3549,7 @@ function d2SocialSec() {
     const y0 = +lm[1], m0 = +lm[2] - 1;
     const end = new Date(y0, m0 + left, 1), nx = new Date(y0, m0 + 1, 1);
     doneTxt = `${TH_M[end.getMonth()]} ${end.getFullYear() + 543}`;
-    nextTxt = `1 ${TH_M[nx.getMonth()]} ${nx.getFullYear() + 543}`;
+    nextTxt = `15 ${TH_M[nx.getMonth()]} ${nx.getFullYear() + 543}`;   // ลง ปกส. ทุกวันที่ 15 (SS_LOG_DAY ใน Code.gs)
   }
   let cells = '';
   for (let y = 0; y < yrs; y++) {

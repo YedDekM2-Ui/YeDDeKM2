@@ -1824,7 +1824,8 @@ function toDecimal(t) {
   return parseInt(parts[0], 10) + (parseInt(parts[1], 10) / 60);
 }
 
-function getDayType(dateStr) {
+function getDayType(dateStr, saved) {
+  if (['normal','holiday','wednesday'].includes(saved)) return saved;
   if (!dateStr) return 'normal';
   const cleanDate = dateStr.toString().split('T')[0];
   if (STATE.holidays && STATE.holidays.includes(cleanDate)) return 'holiday';
@@ -1838,14 +1839,14 @@ function getDayType(dateStr) {
    เช้ามืดก่อน 09:00: วันปกติ ×150 · วันพุธ(≥26พ.ค.)/นักขัต ×200
    09:00–18:00: วันปกติ = งานหลัก(ไม่นับ) · วันพุธ/นักขัต ×150
    18:00+ (รวมข้ามคืน): ×200 ทุกวัน */
-function specialOT(tin, tout, date, rate) {
+function specialOT(tin, tout, date, rate, saved) {
   const C = cfgOn(date);
   const OT150 = parseFloat(C.OT150_RATE) || 150;
   const OT200 = parseFloat(C.OT200_RATE) || 200;
   const evRate = (+rate === 150) ? OT150 : OT200;   // เรทหลัง 18:00: ฿150 นัดล่วงหน้า / ฿200 กระทันหัน
   let i = toDecimal(tin), o = toDecimal(tout);
   if (o <= i) o += 24;
-  const type = getDayType(date);
+  const type = getDayType(date, saved);
   const holidayLike = (type === 'holiday') || (type === 'wednesday' && date >= '2026-05-26');
   const before9 = Math.max(0, Math.min(o, 9) - i);           // เช้ามืดก่อน 09:00
   const work918 = Math.max(0, Math.min(o, 18) - Math.max(i, 9)); // 09:00–18:00
@@ -1862,11 +1863,11 @@ function specialOT(tin, tout, date, rate) {
 }
 
 /* ── แยกช่วง OT งานปกติ (ไม่ติ๊ก) ตามชนิดวัน — ใช้แสดงใบเสร็จ + ให้ calcOT ใช้ (แหล่งเดียว) ── */
-function dayOTBands(date, tin, tout) {
+function dayOTBands(date, tin, tout, saved) {
   const C = cfgOn(date);
   const R100 = parseFloat(C.OT100_RATE) || 100, R150 = parseFloat(C.OT150_RATE) || 150, R200 = parseFloat(C.OT200_RATE) || 200;
   let i = toDecimal(tin), o = toDecimal(tout); if (o <= i) o += 24;
-  const type = getDayType(date);
+  const type = getDayType(date, saved);
   const wedAsHol = (type === 'wednesday' && date >= '2026-05-26');
   const seg = (label, hr, r) => ({ label, hr, rate: r, money: Math.round(hr * r) });
   const before9 = Math.max(0, Math.min(o, 9) - i);
@@ -1896,9 +1897,9 @@ function calcOT(rec) {
   let outTime = toDecimal(rec.timeOut);
   if (outTime <= inTime) outTime += 24;
 
-  const type = getDayType(rec.date);
+  const type = getDayType(rec.date, rec.dayType);
   // OT งานปกติตามชนิดวัน — ใช้ dayOTBands เป็นแหล่งคำนวณเดียว (ตรงกับใบเสร็จพรีวิว)
-  const _b = dayOTBands(rec.date, rec.timeIn, rec.timeOut);
+  const _b = dayOTBands(rec.date, rec.timeIn, rec.timeOut, type);
   let t100 = _b.t100, t150 = _b.t150, t200 = _b.t200, transport = 0;
 
   const custom  = parseFloat(rec.customOT)         || 0;
@@ -1914,7 +1915,7 @@ function calcOT(rec) {
       // เจ้าของสั่ง: "เหมา" = เฉพาะหลัง 18:00 · งานก่อน 18:00 ลงเป็น OT×1.5/×2 แยกบรรทัด ห้ามรวมก้อน
       // (ยอดรวมเท่าเดิม: ส่วนก่อน 18:00 ไม่ขึ้นกับเรท 150/200 ที่เลือก ที่เหลือ = ค่าเหมา)
       t100 = 0; t150 = 0; t200 = 0;
-      const sp = specialOT(rec.timeIn, rec.timeOut, rec.date);
+      const sp = specialOT(rec.timeIn, rec.timeOut, rec.date, undefined, type);
       sp.segs.forEach(s => {
         if (s.label === '18:00+') { customHours += s.hr; return; }
         customMoney -= s.money;
@@ -1966,7 +1967,7 @@ function mergeAll() {
 }
 /* ── HELPER FUNCTIONS ── */
 function todayStr() {
-  const d = new Date();
+  const d = new Date(Date.now() + 7 * 3600000);
   return d.toISOString().split('T')[0];
 }
 function fmtBaht(n) {
@@ -1983,7 +1984,7 @@ function getPeriod(dateStr) {
   // รอบจ่าย: ทำงาน 26 ของเดือน X ถึง 25 ของเดือน X+1 → เงินออกสิ้นเดือน X+1
   // ตั้งชื่อรอบตาม "เดือนที่เงินออก" (X+1)
   // เช่น 26 มี.ค.–25 เม.ย. = งวด "เม.ย." (4/69) เพราะเงินออก เม.ย.
-  const d = new Date(dateStr + 'T00:00:00');
+  const d = new Date(String(dateStr).split('T')[0] + 'T00:00:00');
   let year = d.getFullYear(), month = d.getMonth() + 1;
   const day = d.getDate();
   if (day >= 26) {           // วันที่ 26–31 = เงินจะออกสิ้นเดือนถัดไป
@@ -2166,6 +2167,7 @@ async function editRec(date) {
 
   // Mark as editing
   STATE.editingDate = date;
+  STATE.editingType = getDayType(date, rec.dayType);
 
   // Show edit banner
   document.getElementById('editDateLabel').textContent = date;
@@ -2193,18 +2195,18 @@ function deleteRec(date) {
   document.getElementById('confirmModal').classList.add('show');
   document.getElementById('modalConfirmBtn').onclick = async () => {
     closeModal();
-    STATE.localRecs = STATE.localRecs.filter(r => r.date !== date);
-    saveLocal();
     try {
-      await fetchWithTimeout(CONFIG.GAS_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'deleteByDate', date })
+      const res=await fetchWithTimeout(CONFIG.GAS_URL, {
+        method:'POST', body:JSON.stringify({action:'deleteByDate', date})
       });
-      STATE.sheetRecords = STATE.sheetRecords.filter(r => r.date !== date);
+      if (!res.ok || !(await res.json()).success) throw Error('unconfirmed');
     } catch(e) {
-      STATE.sheetRecords = STATE.sheetRecords.filter(r => r.date !== date);
+      toast('ยังไม่ยืนยันการลบจาก Sheets กรุณาซิงค์เพื่อตรวจสอบ', 'err');
+      return;
     }
-    saveLocal();   // อัปเดตแคชด้วย ไม่งั้นเปิดใหม่รายการที่ลบจะโผล่กลับมา
+    STATE.localRecs = STATE.localRecs.filter(r => r.date !== date);
+    STATE.sheetRecords = STATE.sheetRecords.filter(r => r.date !== date);
+    saveLocal();
     renderList(); renderDaily(); renderMonthly();
     toast('ลบแล้ว ✓', 'ok');
   };
@@ -2217,16 +2219,18 @@ function deleteAll() {
   document.getElementById('confirmModal').classList.add('show');
   document.getElementById('modalConfirmBtn').onclick = async () => {
     closeModal();
-    STATE.localRecs = [];
-    saveLocal();
     try {
-      await fetchWithTimeout(CONFIG.GAS_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'deleteAll' })
+      const res=await fetchWithTimeout(CONFIG.GAS_URL, {
+        method:'POST', body:JSON.stringify({action:'deleteAll'})
       });
-    } catch(e) {}
+      if (!res.ok || !(await res.json()).success) throw Error('unconfirmed');
+    } catch(e) {
+      toast('ยังไม่ยืนยันการลบจาก Sheets กรุณาซิงค์เพื่อตรวจสอบ', 'err');
+      return;
+    }
+    STATE.localRecs = [];
     STATE.sheetRecords = [];
-    saveLocal();   // ล้างแคชด้วย
+    saveLocal();
     renderList(); renderDaily(); renderMonthly();
     toast('ลบทั้งหมดแล้ว ✓', 'ok');
   };
@@ -2322,7 +2326,8 @@ const APP = {
       }
       if (Array.isArray(dataJson)) {
         STATE.sheetRecords = dataJson.filter(r => r.date && r.timeIn && r.timeOut);
-        STATE.localRecs = [];
+        const confirmed = new Set(STATE.sheetRecords.map(r => String(r.id)+'|'+r.date));
+        STATE.localRecs = STATE.localRecs.filter(r => r._pending && !confirmed.has(String(r.id)+'|'+r.date));
         saveLocal();
       }
 
@@ -2389,6 +2394,7 @@ const APP = {
 
   cancelEdit() {
     STATE.editingDate = null;
+    STATE.editingType = null;
     document.getElementById('editBanner').classList.remove('show');
     document.getElementById('btnSave').classList.remove('edit-mode');
     document.getElementById('btnSaveIcon').textContent = '';
@@ -2411,8 +2417,9 @@ const APP = {
     const tin = document.getElementById('fIn').value;
     const tout = document.getElementById('fOut').value;
 
+    const dayType = getDayType(date, STATE.editingDate === date ? STATE.editingType : null);
     if (date) {
-      const t = getDayType(date);
+      const t = dayType;
       const lbl = {normal:'ปกติ',wednesday:'วันหยุด',holiday:'นักขัตฤกษ์'}[t];
       const el = document.getElementById('todayType');
       el.textContent = lbl;
@@ -2426,11 +2433,11 @@ const APP = {
     if (isSpecial) this._refreshRateUI();
     let spMoney = 0, spTrans = document.getElementById('fSpecial').value;
     if (isSpecial) {
-      spMoney = specialOT(tin, tout, date, this._spRate()).money;
+      spMoney = specialOT(tin, tout, date, this._spRate(), dayType).money;
       const _to = toDecimal(tout);
       spTrans = (+document.getElementById('fSpecial').value) || ((_to >= 23 || _to <= 9) ? 200 : 0);
     }
-    const rec = { date, timeIn:tin, timeOut:tout, customOT: spMoney, specialTransport: spTrans, note: noteVal };
+    const rec = { date, dayType, timeIn:tin, timeOut:tout, customOT: spMoney, specialTransport: spTrans, note: noteVal };
     const c = calcOT(rec);
     const typeLabel = {normal:'วันปกติ',wednesday:'วันหยุด',holiday:'วันหยุดนักขัตฤกษ์'}[c.type];
 
@@ -2440,7 +2447,7 @@ const APP = {
     document.getElementById('pvTot').textContent = `รวม ${fmtBaht(c.total)}`;
 
     // ── ใบเสร็จกางบรรทัด: ช่วงเวลา × เรท = เงิน (สี hex ตายตัว — กันหายในธีมมืด) ──
-    const segs = isSpecial ? specialOT(tin, tout, date, this._spRate()).segs : dayOTBands(date, tin, tout).segs;
+    const segs = isSpecial ? specialOT(tin, tout, date, this._spRate(), dayType).segs : dayOTBands(date, tin, tout, dayType).segs;
     const rateCol = r => r >= 200 ? '#C0395A' : (r >= 150 ? '#C77A12' : '#1A8C62');  // 200 แดง · 150 ส้ม · 100 เขียว
     let lines = segs.map(s => `<div class="pv-ln">
         <span class="pv-ln-t">${s.label}</span>
@@ -2480,7 +2487,10 @@ const APP = {
     const tout = document.getElementById('fOut').value;
     if (!date || !tin || !tout) { toast('กรุณากรอกข้อมูลให้ครบ', 'err'); return; }
 
+    const dayType = getDayType(date, STATE.editingDate === date ? STATE.editingType : null);
     const isEdit = !!STATE.editingDate;
+    const original = STATE.localRecs.find(r => r.date === STATE.editingDate && r._pending);
+    const origDate = original ? original._origDate : STATE.editingDate;
     // ถ้ากำลังแก้ไข แต่เปลี่ยนวันที่ไปชนวันอื่นที่มีอยู่ → กัน
     // ถ้าไม่ได้แก้ไข (เพิ่มใหม่) แล้ววันนี้มีอยู่แล้ว → กันบันทึกซ้ำ
     const clash = mergeAll().find(r => r.date === date);
@@ -2494,14 +2504,14 @@ const APP = {
     // งานเหมา: คิดเงินตามชนิดวัน (เช้า×150/200, 09-18 ฐาน/×150, 18:00+ ×200) · ค่าเดินทาง 200 เมื่อเลิกช่วง 23:00–09:00
     let customOT = 0, specialTransport = +document.getElementById('fSpecial').value || 0;
     if (isSpecial) {
-      customOT = specialOT(tin, tout, date, this._spRate()).money;
+      customOT = specialOT(tin, tout, date, this._spRate(), dayType).money;
       if (customOT <= 0) { toast('งานเหมาต้องมีชั่วโมงที่คิด OT (นอกเวลางานหลัก)', 'err'); return; }
       const _to = toDecimal(tout);
       if (specialTransport === 0 && (_to >= 23 || _to <= 9)) specialTransport = 200;
     }
 
     const rec = {
-      id: Date.now(), date, timeIn: tin, timeOut: tout,
+      id: Date.now(), date, dayType, timeIn: tin, timeOut: tout,
       customOT,
       specialTransport,
       note: placeNote
@@ -2521,43 +2531,35 @@ const APP = {
         r.date !== STATE.editingDate && r.date !== date);
     }
     rec._pending = true;
+    if (origDate) rec._origDate = origDate;
     STATE.localRecs.push(rec);
     saveLocal();
     renderList(); renderDaily(); renderMonthly();
 
     try {
-      // โหมดแก้ไข: ใช้ updateRecord (ลบวันเดิม + เขียนใหม่ ในคำสั่งเดียว = atomic)
+      // เก็บวันต้นทางไว้สำหรับแก้ซ้ำหลังออฟไลน์
       // โหมดเพิ่ม: ใช้ append
-      const action = isEdit ? 'updateRecord' : 'append';
-      const payload = isEdit
-        ? { action, record: { ...rec, _origDate: STATE.editingDate } }
+      const action = origDate ? 'updateRecord' : 'append';
+      const payload = origDate
+        ? { action, record: rec }
         : { action, records: [rec] };
-
-      // ถ้าแก้ไขแล้วเปลี่ยนวันที่ ต้องลบวันเดิมด้วย
-      if (isEdit && date !== STATE.editingDate) {
-        try {
-          await fetchWithTimeout(CONFIG.GAS_URL, {
-            method:'POST', body: JSON.stringify({ action:'deleteByDate', date: STATE.editingDate })
-          });
-        } catch(e) {}
-      }
 
       const res = await fetchWithTimeout(CONFIG.GAS_URL, {
         method: 'POST', body: JSON.stringify(payload)
       });
       const j = await res.json();
-      if (j.success) {
+      if (j.success && (action !== 'append' || j.added === 1)) {
         await this.sync(false);   // โหลดของจริงจาก Sheets กลับมา
-        if (STATE.sheetRecords.some(r => r.date === date)) {
+        if (STATE.sheetRecords.some(r => r.date === date && String(r.id) === String(rec.id))) {
           STATE.localRecs = STATE.localRecs.filter(r => r.id !== rec.id);
           saveLocal();
         }
         toast(isEdit ? 'แก้ไขสำเร็จ ✓ บันทึกใน Sheets แล้ว' : 'บันทึกสำเร็จ ✓ อยู่ใน Sheets แล้ว', 'ok');
       } else {
-        toast('บันทึกขึ้น Sheets ไม่สำเร็จ: ' + j.message + ' (เก็บ Local ไว้ก่อน)', 'err');
+        toast('บันทึกขึ้น Sheets ไม่สำเร็จ: ' + (j.message || 'วันที่ซ้ำ') + ' (เก็บ Local ไว้ก่อน)', 'err');
       }
     } catch(e) {
-      toast('ออฟไลน์ — เก็บ Local ไว้ก่อน จะอัปขึ้น Sheets อัตโนมัติเมื่อมีเน็ต', 'err');
+      toast('ยังไม่ยืนยันบน Sheets เก็บในเครื่องไว้ กรุณาตรวจและบันทึกซ้ำ', 'err');
     }
 
     renderList(); renderDaily(); renderMonthly();
@@ -2565,6 +2567,7 @@ const APP = {
 
     // Reset edit mode
     STATE.editingDate = null;
+    STATE.editingType = null;
     document.getElementById('editBanner').classList.remove('show');
     document.getElementById('btnSave').classList.remove('edit-mode');
     document.getElementById('btnSaveIcon').textContent = '';
@@ -2623,12 +2626,19 @@ const APP = {
       const map = new Map();
       mergeAll().forEach(r => map.set(r.date.toString().split('T')[0], r));
       let added = 0;
+      const importedDates = new Set();
       incoming.forEach(r => {
         if (!r.date || !r.timeIn || !r.timeOut) return;
         const d = r.date.toString().split('T')[0];
-        map.set(d, { ...r, date: d });
+        if(importedDates.has(d)) return;
+        importedDates.add(d);
+        map.set(d, { ...r, date: d, dayType: (map.get(d)||{}).dayType || r.dayType || '' });
         added++;
       });
+      if (!added || added !== incoming.length) {
+        toast('ข้อมูลนำเข้าไม่ครบ กรุณาตรวจไฟล์ก่อนบันทึก', 'err');
+        return;
+      }
       const merged = Array.from(map.values());
 
       if (Array.isArray(data.holidays) && data.holidays.length) STATE.holidays = data.holidays;
@@ -2657,7 +2667,7 @@ const APP = {
       } catch(e) {
         STATE.localRecs = merged.map(r => ({ ...r, _pending: true }));
         saveLocal();
-        toast('นำเข้าแล้ว (ออฟไลน์) — จะอัปขึ้น Sheets เมื่อมีเน็ต', 'err');
+        toast('ยังไม่ยืนยันการนำเข้า เก็บไว้ในเครื่อง กรุณาตรวจซ้ำ', 'err');
       }
 
       renderHolidayChips(); renderConfigCard();

@@ -1262,7 +1262,7 @@ body {
   box-shadow:var(--neu-shadow-sm);
 }
 .pin-key:active { box-shadow:var(--neu-inset); transform:scale(.96); }
-.pin-key.blank { background:transparent; box-shadow:none; pointer-events:none; }
+.pin-key.retry {font-size:14px;white-space:nowrap;padding:0;}
 .pin-key.del { font-size:18px; color:var(--n400); }
 .pin-err {
   font-size:13px; color:var(--err); font-weight:600; margin-top:18px;
@@ -1615,7 +1615,7 @@ body:has(#reportView[open]) {overflow:hidden;}
 .pin-dot.filled {background:var(--lime);border-color:var(--lime);box-shadow:none;}
 .pin-key {color:white;border:1px solid #ffffff19;background:#ffffff0d;border-radius:18px;box-shadow:none;font-size:25px;font-weight:500;}
 .pin-key.del {color:#d0dfe3;border:0;background:none;}
-.pin-key.blank {border:none;}
+.pin-key.retry {color:#d0dfe3;border:0;background:none;}
 .pin-key:active {background:var(--lime);color:var(--ink);}
 .pin-err {color:#ffadab;}
 @media(max-width:359px){
@@ -1751,7 +1751,7 @@ body #monthlyClock{border-radius:20px;border:1px solid var(--card-border)}
       <button class="pin-key" onclick="pinPress(7)">7</button>
       <button class="pin-key" onclick="pinPress(8)">8</button>
       <button class="pin-key" onclick="pinPress(9)">9</button>
-      <button class="pin-key blank"></button>
+      <button class="pin-key retry" onclick="showPinLock()">ใส่ใหม่</button>
       <button class="pin-key" onclick="pinPress(0)">0</button>
       <button class="pin-key del" onclick="pinDel()">⌫</button>
     </div>
@@ -4543,7 +4543,9 @@ function getPin() {
 function setPin(p) {
   try { localStorage.setItem(PIN_KEY, p); } catch(e) {}
 }
+let pinTimer;
 function showPinLock() {
+  clearTimeout(pinTimer);
   _pinBuffer = '';
   updatePinDots();
   document.getElementById('pinErr').textContent = '';
@@ -4564,7 +4566,7 @@ function pinPress(n) {
   _pinBuffer += String(n);
   updatePinDots();
   if (_pinBuffer.length === 4) {
-    setTimeout(() => {
+    pinTimer = setTimeout(() => {
       if (_pinBuffer === getPin()) {
         hidePinLock();
         // ออโต้โหลดทุกชีตใหม่ทุกครั้งหลังปลดล็อกเข้าแอป
@@ -4581,6 +4583,7 @@ function pinPress(n) {
   }
 }
 function pinDel() {
+  clearTimeout(pinTimer);
   if (_pinBuffer.length === 0) return;
   _pinBuffer = _pinBuffer.slice(0, -1);
   updatePinDots();

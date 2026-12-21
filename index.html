@@ -1683,6 +1683,49 @@ body:has(#reportView[open]) {overflow:hidden;}
 [data-theme="glass"] .sum-grid .sum-tile.accent .st-label {color:#344259;}
 #page-add .fg input[type=time] {font-variant-numeric:tabular-nums;}
 @media(max-width:359px){.date-control #pickedDate {font-size:13px;} .date-control {padding-inline:8px;} .quick-today {padding-inline:10px;}}
+
+:root:not([data-theme]),:root[data-theme="skyline"]{
+ --ink:#172344;--paper:#f3f5fc;--lime:#95f2dc;--edge:#dfe5f3;
+ --accent:#424fd1;--accent-2:#5969eb;--accent-ink:#303ea6;--accent-soft:#e9edff;
+ --ring-1:#535ad8;--ring-2:#109d99;--ring-3:#95b5ff;--ring-4:#e59545
+}
+body #bottomNav{background:#131e39;border:0;box-shadow:0 8px 25px #10204a30;gap:3px}
+body #bottomNav .nav-btn{color:#c7d2eb;background:transparent;box-shadow:none;border-radius:16px}
+body #bottomNav .nav-btn.on{background:#a2f3e0;color:#102446}
+body #bottomNav .nav-btn .nav-icon{color:inherit;background:none;box-shadow:none}
+body #bottomNav .nav-btn:hover:not(.on){background:#ffffff19}
+@media(max-width:959px){
+ body #bottomNav{width:calc(100% - 16px);border-radius:22px;bottom:max(6px,env(safe-area-inset-bottom));padding:6px}
+ body #bottomNav .nav-btn{padding:4px 0;font-size:clamp(10px,3vw,12px)}
+ body #app{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+}
+@media(min-width:960px){
+ body #bottomNav{padding:14px 10px;gap:8px;border-radius:24px}
+ body #bottomNav:before{content:'TimeTrack PRO';order:-2;color:#a2f3e0;padding:12px;font-weight:750}
+}
+body #previewBox{background:linear-gradient(115deg,#182645,#343f94);color:white;border-radius:22px}
+body #btnSave{background:#414ed0;color:white;border-radius:16px;box-shadow:0 6px 16px #344abc30;min-height:52px}
+body .page :is(.card,.sum-tile,.rec){border:1px solid var(--card-border);border-radius:19px;box-shadow:0 5px 16px #21387008}
+body .page .fg input,body .page select,.record-search{border-radius:12px;min-height:44px}
+body .page .fg input{font-variant-numeric:tabular-nums;font-size:16px}
+body .week-strip button[aria-pressed=true]{background:#414ed0;color:white}
+body .pin-lock{background:linear-gradient(145deg,#111a35,#303e81)}
+body .pin-box{background:var(--card-solid);padding:22px;border-radius:28px;max-width:94vw}
+.record-tools{grid-column:1/-1;margin-bottom:12px}
+.record-search{width:100%;background:var(--card);color:var(--n800);border:1px solid var(--card-border);padding:10px 15px;font:16px var(--font)}
+.record-tools output{font-size:13px;color:var(--n600)}
+body .rec[hidden]{display:none!important}
+body :focus-visible{outline:3px solid #6485fa;outline-offset:2px}
+
+.overview-head,.daily-filter{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:8px 0 16px;grid-column:1/-1}
+.overview-head strong{font-size:20px;color:var(--n800)}
+.daily-filter{background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:4px}
+.daily-filter button,.overview-head button{font:600 14px var(--font);color:var(--n600);border:0;background:transparent;border-radius:12px;min-height:44px;flex:1}
+.daily-filter button[aria-pressed=true],.overview-head button{background:var(--accent);color:white}
+.overview-head button{flex:none;padding:0 15px}
+body .page .section-head{font-size:19px;flex-wrap:wrap;gap:8px}
+body .daily-item{font-variant-numeric:tabular-nums;padding-block:18px}
+body #monthlyClock{border-radius:20px;border:1px solid var(--card-border)}
 </style>
 </head>
 <body>
@@ -1874,6 +1917,7 @@ body:has(#reportView[open]) {overflow:hidden;}
 
   <!-- PAGE: LIST -->
   <div id="page-list" class="page">
+    <div class="record-tools"><input type="search" class="record-search" aria-label="ค้นหารายการ" placeholder="ค้นหาวันที่ เวลา หรือหมายเหตุ" oninput="filterRecords()"><output aria-live="polite"></output></div>
     <div class="section-head">รายการเวลา<select id="listJump" aria-label="ไปรอบจ่าย" hidden></select></div>
     <div class="last-sync-bar" id="lastSyncBar">—</div>
     <div id="listContent">
@@ -1887,6 +1931,7 @@ body:has(#reportView[open]) {overflow:hidden;}
   <!-- PAGE: DAILY -->
   <div id="page-daily" class="page">
     <div class="section-head">รายได้รายวัน<select id="dailyJump" aria-label="ไปรอบจ่าย" hidden></select></div>
+    <div class="daily-filter"><button aria-pressed="true" onclick="setDailyOrder(false)">ล่าสุดก่อน</button><button aria-pressed="false" onclick="setDailyOrder(true)">เก่าสุดก่อน</button></div>
     <div id="dailyContent">
       <div class="loading-state">
         <div class="loading-dots"><div class="ld"></div><div class="ld"></div><div class="ld"></div></div>
@@ -1915,6 +1960,7 @@ body:has(#reportView[open]) {overflow:hidden;}
   <!-- PAGE: DASHBOARD -->
   <div id="page-dashboard" class="page">
     <div class="section-head">สรุปรายได้</div>
+    <div class="overview-head"><strong>ภาพรวมรายได้</strong><button onclick="APP.tab('monthly')">ดูรายเดือน →</button></div>
     <div id="dashboardContent">
       <div class="loading-state">
         <div class="loading-dots"><div class="ld"></div><div class="ld"></div><div class="ld"></div></div>
@@ -3168,8 +3214,8 @@ function renderDaily() {
   });
 
   let html = '';
-  Object.keys(groups).sort().reverse().forEach(p => {
-    const recs = groups[p];
+  Object.keys(groups).sort((a,b)=>STATE.oldestFirst?a.localeCompare(b):b.localeCompare(a)).forEach(p => {
+    const recs = groups[p].slice().sort((a,b)=>STATE.oldestFirst?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
     const periodTotal = recs.reduce((s, r) => s + calcOT(r).total, 0);
     const totalStr = Math.round(periodTotal).toLocaleString('th-TH') + '฿';
     const collapsed = !!STATE.collapsedDailyPeriods[p];
@@ -3318,7 +3364,7 @@ function paintStatement() {
   const box=(y,h,color)=>{ctx.fillStyle=color;ctx.fillRect(0,y,420,h)};
   const text=(v,x,y,size=15,weight=600,color=ink,right=false,max=370)=>{
     ctx.font=weight+' '+size+'px "Noto Sans Thai", sans-serif';
-    ctx.textAlign=right?'right':'left';ctx.fillStyle=color;
+    ctx.textAlign='left';ctx.direction='ltr';if(right&&ctx.measureText)x-=Math.min(max,ctx.measureText(String(v)).width);ctx.fillStyle=color;
     ctx.fillText(String(v),x,y,max);
   };
   const amount=num=>Number(num).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -3338,12 +3384,15 @@ function paintStatement() {
   text('รายการ',22,206,13,600,muted);text('ชั่วโมง',234,206,13,600,muted,true);text('จำนวนเงิน (บาท)',398,206,13,600,muted,true);
   d.bands.forEach(([name,hrs,money],i)=>{
     const y=242+i*32;
-    text(name,22,y);text(hrs.toFixed(2),234,y,15,500,muted,true);
+    text(name,22,y);
+    if(i===3) text("(aiya)",86,y,13,400,"#788995",false,75);
+    text(hrs.toFixed(2),234,y,15,500,muted,true);
     text(amount(money),398,y,15,650,ink,true,146);
   });
   box(354,1,'#dee6eb');
   row('รวม OT และงานเหมา',d.totalOT,381);
   row('ค่าเดินทางทั้งหมด',d.totalTrAll,413);
+  if(d.trips) text("x"+d.trips,234,413,13,400,"#788995",true,60);
   box(428,50,'#e7f6ef');
   row('รวม OT และค่าเดินทาง',d.totalOT+d.totalTrAll,459,true);
   if(full){
@@ -3473,6 +3522,7 @@ function renderMonthly() {
   if(conflicts)notices.push('ไม่นับวันซ้ำ '+conflicts+' รายการ');
   reportData={period:STATE.selectedPeriod,days:recs.length,normalDays,wedDays,holDays,totalOTHours,
     bands:[['OT × 1.0',hr100,tot100],['OT × 1.5',hr150,tot150],['OT × 2.0',hr200,tot200],['งานเหมา',totCustomHr,totCustom]],
+    trips:transCnt+specialCnt,
     totalOT,totalTrAll,SALARY,ALLOWANCE,totalIncome,SOCIAL_SEC,netAfterSoc,FIRST_PMT,secondPmt,alert:notices.join(' · ')};
   if(document.getElementById('reportView').open)paintStatement();
   // ประกอบ label ของ Custom: แสดง "ชื่อ ชั่วโมง×จำนวนครั้ง" ต่อสถานที่
@@ -4591,6 +4641,25 @@ function submitChangePin() {
   });
   APP.updatePreview();
 })();
+</script>
+<script>
+function setDailyOrder(reverse){
+ STATE.oldestFirst=reverse;
+ renderDaily();
+ document.querySelectorAll('.daily-filter button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===reverse)));
+}
+function filterRecords(){
+ const tools=document.querySelector('.record-tools');
+ const term=tools.querySelector('input').value.trim().toLowerCase();
+ let count=0;
+ document.querySelectorAll('#page-list .rec').forEach(el=>{
+   el.hidden=!el.textContent.toLowerCase().includes(term);
+   if(!el.hidden)count++;
+ });
+ const out=tools.querySelector('output'), label=term?'พบ '+count+' รายการ':'';
+ if(out.textContent!==label)out.textContent=label;
+}
+new MutationObserver(filterRecords).observe(document.getElementById('page-list'),{childList:true,subtree:true});
 </script>
 </body>
 </html>

@@ -2,12 +2,12 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TimeTrack Pro">
-<meta name="theme-color" content="#F2FAFA">
+<meta name="theme-color" content="#F1F4F5">
 <title>TimeTrack Pro</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -1480,13 +1480,216 @@ input:focus:not(:focus-visible) { outline: none; }
 .rt-base { display:grid; grid-template-columns:1fr auto 1fr auto; gap:6px 10px; font-size:11px; color:var(--n400);
   padding-top:10px; border-top:1px solid var(--n100); }
 .rt-base b { font-size:12px; color:var(--n800); text-align:right; }
+/* TimeTrack Pro • shift workspace */
+:root {
+ --paper:#f1f4f5; --ink:#102732; --lime:#c2f57b;
+ --edge:#e1e7ea; --r-lg:18px; --r-sm:12px; --r-xl:20px;
+ --neu-shadow:0 2px 5px #15293606; --neu-shadow-sm:0 1px 3px #1529360b; --neu-inset:none;
+}
+:root:not([data-theme]),:root[data-theme="skyline"] {
+ --bg-top:var(--paper); --bg-bottom:var(--paper); --card:#fff; --card-border:var(--edge);
+ --n800:var(--ink); --n600:#425562; --n400:#5d707e; --n300:#70818a;
+ --accent:#096f64; --accent-2:#108878; --accent-ink:#065d55; --accent-soft:#dcf5ec;
+ --ring-1:#087b6c; --ring-2:#4594cd; --ring-3:#87cebb; --ring-4:#d88744;
+}
+html {scroll-padding-top:115px;}
+body {font-variant-numeric:tabular-nums;}
+#app {max-width:620px;padding-bottom:calc(106px + env(safe-area-inset-bottom));}
+#topbar {padding:calc(8px + env(safe-area-inset-top)) 17px 9px;background:var(--card-solid);border-bottom:1px solid var(--card-border);gap:0;}
+.tb-top h1,.pin-brand {display:flex;align-items:center;gap:5px;letter-spacing:-.8px;font-size:20px;font-weight:800;}
+.brand-clock {width:32px;height:32px;margin-right:4px;flex:none;}
+.tb-top h1 .tb-pro,.pin-brand span {font-size:11px;letter-spacing:.6px;text-transform:uppercase;font-weight:800;color:var(--ink);background:var(--lime);border-radius:5px;padding:1px 5px;}
+.tb-actions {gap:2px;}
+.icon-btn,.icon-btn.sync-btn {height:42px;width:42px;background:transparent;border:0;color:var(--n600);box-shadow:none;}
+.icon-btn.sync-btn {color:var(--accent-ink);}
+.tb-gauge {padding:0;gap:14px;}
+.tb-gauge .gauge-track {margin:0;height:4px;background:var(--n100);overflow:hidden;}
+.gauge-track::before,.gauge-track::after,.gauge-grass,.gauge-van {display:none;}
+#tbGauge #gaugeFill {display:block;position:absolute;inset:0 auto 0 0;height:100%;background:var(--accent);border-radius:5px;}
+.gauge-status {font-size:11px;min-width:0;}
+.gauge-status.offline {color:#bd3f37!important;}
+.period-caption {font-size:11px;font-weight:600;color:var(--n600);}
+.page {padding:16px 14px 0;}
+.card,.rec,.daily-item,.sum-tile,.monthly-clock {border-radius:17px;box-shadow:0 2px 5px #10273205;border:1px solid var(--card-border);min-width:0;}
+.card {padding:17px;}
+.card-head,.section-head {color:var(--n800);font-size:16px;letter-spacing:0;font-weight:750;justify-content:space-between;}
+.card-head .badge {font-size:12px;padding:3px 10px;}
+.section-head {display:flex;align-items:center;font-size:21px;gap:10px;margin:0 2px 12px;}
+.section-head select {border:1px solid var(--n200);border-radius:10px;padding:7px 10px;max-width:55%;background:var(--card-solid);font:600 13px var(--font);color:var(--n600);min-height:42px;}
+#page-add>.shift {display:flex;flex-direction:column;gap:14px;}
+.shift>.card-head,.shift>.row1,.shift>.row2 {margin:0;}
+.shift .row2 {grid-template-columns:repeat(2,minmax(0,1fr));}
+.shift .row-trans {grid-template-columns:minmax(0,2fr) minmax(0,3fr);}
+.fg,.row1,.row2 {min-width:0;}
+.fg label {font-size:13px;font-weight:600;letter-spacing:0;}
+.fg input,.fg input[type=date],.fg input[type=time] {background:var(--n50);border:1px solid var(--n100);box-shadow:none;min-width:0;max-width:100%;font-size:16px;border-radius:11px;height:48px;padding:10px 12px;}
+.fg input[type=time] {height:54px;font-size:clamp(17px,4.8vw,21px);font-weight:700;letter-spacing:-.5px;}
+.fg input:focus {background:var(--card);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+.fg input::placeholder {font-weight:400;color:var(--n300);font-size:14px;}
+.fg input::-webkit-date-and-time-value {text-align:left;margin:0;}
+#previewBox {background:var(--ink);border:none;margin:0 0 14px;color:white;padding:18px 19px;border-radius:19px;overflow:hidden;}
+.pv-row {gap:8px;align-items:flex-start;flex-wrap:wrap;}
+.pv-nums {align-items:flex-start;min-width:0;flex:1 0 60%;}
+.pv-total {font:700 clamp(32px,9vw,42px)/1.16 var(--font);letter-spacing:-1px;color:var(--lime);margin-top:4px;}
+.pv-title {color:#e1e9eb;font-size:13px;font-weight:550;}
+.pv-ot {color:#bad0d7;overflow-wrap:anywhere;font-weight:500;font-size:12px;}
+.pv-type {font-size:11px;border-radius:6px;}
+.pv-detail {border-top:1px solid #ffffff29;margin-top:12px;padding-top:11px;gap:5px;}
+.pv-ln {font-size:12px;display:grid;grid-template-columns:1fr auto minmax(52px,auto);gap:8px;}
+.pv-ln-t,.pv-ln-c,.pv-ln-none {color:#d4e1e5;font-weight:500;}
+.pv-ln-m {color:white;}
+.pv-ln b {color:var(--lime)!important;}
+.pv-ln-none {display:block;}
+.date-line {display:flex;align-items:center;gap:6px;}
+.date-line input {flex:1;}
+.quick-today {min-height:44px;background:var(--accent-soft);color:var(--accent-ink);font:700 13px var(--font);border:none;border-radius:11px;padding:0 14px;}
+.week-strip {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+.week-strip button {display:grid;place-items:center;min-height:56px;padding:5px 0;border:0;border-radius:11px;background:var(--n50);color:var(--n600);font:500 11px var(--font);}
+.week-strip b {font-size:16px;line-height:1.25;}
+.week-strip button[aria-pressed=true] {background:var(--ink);color:var(--lime);}
+.week-strip button[aria-current=date]:not([aria-pressed=true]) {box-shadow:inset 0 0 0 1.5px var(--accent);}
+.save-row .btn-main,.save-row .sp-toggle {border-radius:12px;min-height:52px;box-shadow:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 16px;}
+.save-row .btn-main:not(.edit-mode) {background:var(--accent);color:white;}
+.save-row .sp-toggle {font-size:14px;flex-direction:row;width:auto;min-width:94px;}
+.save-row .sp-toggle:not(.on) {background:var(--n50);color:var(--n600);border:1px solid var(--n200);}
+.save-row .sp-toggle.on {background:#fff3da;border:1px solid #ecad4a;color:#7e4608;}
+.btn-main svg,.sp-toggle svg,.report-btn svg {width:20px;height:20px;}
+#bottomNav {bottom:0;width:100%;max-width:620px;border:0;border-top:1px solid var(--card-border);border-radius:0;box-shadow:0 -3px 18px #0b253207;padding:6px 8px calc(7px + env(safe-area-inset-bottom));background:var(--card-solid);}
+#bottomNav .nav-btn {font-size:11.5px;min-height:53px;border-radius:12px;gap:3px;font-weight:600;min-width:0;}
+#bottomNav .nav-btn.on {background:var(--ink);color:var(--lime);box-shadow:none;}
+.nav-icon svg {width:21px;height:21px;}
+.nav-dot {display:none;}
+button,select {cursor:pointer;touch-action:manipulation;}
+button:focus-visible,select:focus-visible,[role=button]:focus-visible {outline:3px solid #418ee9;outline-offset:2px;}
+.last-sync-bar {font-size:11px;line-height:1.5;color:var(--n600);text-align:left;overflow-wrap:anywhere;}
+.period-hd {min-height:44px;gap:10px;scroll-margin-top:12px;}
+.period-name,.period-sum {font-size:15px;}
+.period-name::before {display:none;}
+.period-sum {border-radius:8px;}
+.rec {margin:0 0 10px;padding:15px;}
+.rec:hover {box-shadow:none;transform:none;}
+.rec-top {gap:8px;}
+.rec-left,.di-left {min-width:0;}
+.rec-left .rec-meta {flex-wrap:wrap;gap:4px 8px;}
+.rec-actions {position:static;display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
+.btn-act {min-height:38px;min-width:74px;border-radius:9px;font-size:13px;}
+.btn-act.del {color:#b82a35;}
+.btn-act.edit {color:#185abe;}
+.daily-list {gap:0;background:var(--card);border-radius:16px;overflow:hidden;}
+.daily-item {margin:0;border:none;border-radius:0;background:none;padding:15px 14px;gap:8px;}
+.daily-item+.daily-item {border-top:1px solid var(--n100);}
+.daily-item .di-date {font-size:15px;}
+.daily-item .di-total {font-size:17px;}
+.daily-item .di-sub,.daily-item .di-ot,.sum-tile .st-label,.period-label,.d2-sub {font-size:12px;}
+.di-left,.pill,.rec-meta,.rec-date,.st-note {overflow-wrap:anywhere;}
+.ym-row {margin-bottom:12px;}
+.ym-row .month-stepper {border-radius:13px;box-shadow:none;}
+.ym-row #yearSelect {flex-basis:40%;}
+.ym-row .ms-arrow {min-width:34px;height:38px;box-shadow:none;}
+.sum-grid {gap:10px;}
+.sum-tile {padding:15px;}
+.sum-tile .st-val {font-size:clamp(19px,5.4vw,25px);letter-spacing:-.5px;overflow-wrap:anywhere;}
+.sum-grid .sum-tile.accent,.dash-hero.sum-tile {background:var(--ink);border:none;padding:20px;box-shadow:none;}
+.sum-grid .sum-tile.accent .st-val,.dash-hero.sum-tile .st-val {color:var(--lime);font-size:clamp(31px,9vw,42px);}
+.dash-ychip {box-shadow:none;border-radius:10px;min-height:40px;}
+.report-btn {display:flex;align-items:center;gap:6px;background:var(--ink);color:white;border:0;border-radius:10px;font:650 13px var(--font);padding:10px 13px;min-height:44px;}
+.report-btn:disabled {opacity:.5;}
+.report-btn svg {color:var(--lime);}
+#reportView {margin:auto;background:#fff;color:#102732;padding:0;border:0;border-radius:18px;width:min(100%,470px);max-width:100vw;max-height:100dvh;overscroll-behavior:contain;}
+#reportView::backdrop {background:#061825bf;}
+#statement {display:block;width:100%;height:auto;}
+.report-tools {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));font-size:13px;color:#263c46;}
+.report-tools a,.report-tools button {border:0;border-radius:9px;font:650 14px var(--font);text-decoration:none;padding:11px 16px;background:#ecf1f3;color:#102732;}
+.report-tools a {background:#096f64;color:white;}
+.report-tools label {display:flex;align-items:center;gap:6px;min-height:40px;}
+.report-tools input {accent-color:#096f64;width:18px;height:18px;}
+body:has(#reportView[open]) {overflow:hidden;}
+#pinLock {background:#102732;color:white;overflow:auto;padding:20px;}
+.pin-box {margin:auto;}
+.pin-brand {justify-content:center;color:white;margin-bottom:clamp(20px,6vh,56px);font-size:24px;}
+.pin-icon {display:none;}
+.pin-title {color:white;font-weight:600;font-size:20px;}
+.pin-sub {color:#b7cbd3;}
+.pin-dots {gap:20px;margin-bottom:32px;}
+.pin-dot {border:1.5px solid #85979e;background:transparent;box-shadow:none;width:14px;height:14px;}
+.pin-dot.filled {background:var(--lime);border-color:var(--lime);box-shadow:none;}
+.pin-key {color:white;border:1px solid #ffffff19;background:#ffffff0d;border-radius:18px;box-shadow:none;font-size:25px;font-weight:500;}
+.pin-key.del {color:#d0dfe3;border:0;background:none;}
+.pin-key.blank {border:none;}
+.pin-key:active {background:var(--lime);color:var(--ink);}
+.pin-err {color:#ffadab;}
+@media(max-width:359px){
+ #topbar {padding-inline:10px;}
+ .tb-top h1 {font-size:17px;}
+ .tb-actions {gap:0;}
+ .icon-btn {width:39px;}
+ .page {padding-inline:9px;}
+ .card,.sum-tile,.rec {padding:12px;}
+ .fg input[type=time] {padding:8px 4px;font-size:16px;}
+ .ym-row .month-stepper {gap:0;padding:3px;}
+ .ym-row .ms-month {font-size:13px;}
+ .week-strip {gap:2px;}
+ .pv-ln {font-size:11px;gap:5px;}
+ .report-tools {gap:6px;padding:10px;}
+ .report-tools a,.report-tools button {padding:10px;}
+ .section-head {font-size:18px;}
+}
+@media(min-width:960px){
+ #app {max-width:1190px;padding:0 24px 64px 214px;}
+ #topbar {padding:16px 0 10px;background:var(--bg-top);backdrop-filter:none;gap:6px;}
+ #bottomNav {left:max(16px,calc(50% - 580px));top:22px;bottom:auto;width:176px;transform:none;flex-direction:column;border-radius:18px;padding:9px;gap:6px;}
+ #bottomNav .nav-btn {flex-direction:row;padding:14px 17px;gap:12px;font-size:14px;flex:none;min-height:50px;}
+ #nav-add {order:-1;}
+ .page {padding:20px 0;}
+ #page-add.on {display:grid;grid-template-columns:1.18fr 1fr;gap:16px;align-items:start;}
+ #page-add>.shift {grid-row:1 / span 3;grid-column:1;padding:22px;gap:18px;}
+ #page-add>.card:not(.shift),#previewBox {grid-column:2;margin:0;}
+ #previewBox {grid-row:1;padding:24px;}
+ .period-block {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;}
+ .period-hd,.daily-list {grid-column:1/-1;}
+ .daily-list {display:grid;grid-template-columns:1fr 1fr;}
+ .daily-item {border-bottom:1px solid var(--n100);}
+ .rec {margin-bottom:0;}
+ #page-monthly.on,#page-dashboard.on {max-width:780px;margin:auto;}
+ .sum-grid {grid-template-columns:repeat(4,minmax(0,1fr));}
+ .sum-grid .sum-tile.accent {grid-column:1/-1;}
+ .d2-chart {max-height:320px;}
+}
+@media(max-height:560px){
+ #topbar {position:static;}
+ .pin-brand {margin:0 0 12px;}
+ .pin-key {height:46px;}
+ .pin-pad {gap:8px;}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+.date-control {position:relative;display:flex;flex:1;align-items:center;gap:9px;background:var(--n50);border:1px solid var(--n100);border-radius:11px;min-height:46px;padding:8px 12px;cursor:pointer;}
+.date-control svg {color:var(--accent-ink);flex:none;}
+.date-control #pickedDate {color:var(--n800);font-size:15px;letter-spacing:0;}
+.date-control:focus-within {outline:2px solid var(--accent);}
+.date-control #fDate {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.date-control #fDate::-webkit-calendar-picker-indicator {position:absolute;inset:0;height:100%;width:100%;padding:0;margin:0;cursor:pointer;}
+#previewBox .pv-nums {display:grid;grid-template-columns:1fr auto;align-items:center;width:100%;gap:5px;}
+#previewBox .pv-title {grid-column:1/-1;}
+#previewBox .pv-total {grid-area:2/1;margin:0;}
+#previewBox .pv-ot {grid-area:2/2;color:#dcf4ed;text-align:right;max-width:125px;font-size:12px;}
+#previewBox .pv-ot:empty {display:none;}
+#reportView::backdrop {background:#152633;}
+#reportView {border-radius:12px;}
+#statement {max-height:calc(100dvh - 70px - env(safe-area-inset-bottom));object-fit:contain;}
+[data-theme="slate"] {--card-solid:#2a3340;--card-border:#42505f;}
+[data-theme="glass"] .sum-grid .sum-tile.accent,[data-theme="glass"] .dash-hero.sum-tile {background:#fff;}
+[data-theme="glass"] .sum-grid .sum-tile.accent .st-label {color:#344259;}
+#page-add .fg input[type=time] {font-variant-numeric:tabular-nums;}
+@media(max-width:359px){.date-control #pickedDate {font-size:13px;} .date-control {padding-inline:8px;} .quick-today {padding-inline:10px;}}
 </style>
 </head>
 <body>
 
 <!-- PIN LOCK SCREEN -->
 <div id="pinLock" class="pin-lock">
-  <div class="pin-box">
+  <div class="pin-box"><div class="pin-brand"><svg class="brand-clock" aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#102732"/><circle cx="18" cy="18" r="11" fill="none" stroke="#c2f57b" stroke-width="2.6" stroke-dasharray="59 10" transform="rotate(-74 18 18)"/><path d="M18 11v7l5 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>TimeTrack <span>Pro</span></div>
     <div class="pin-icon">
       <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </div>
@@ -1541,7 +1744,7 @@ input:focus:not(:focus-visible) { outline: none; }
   <!-- TOP BAR -->
   <div id="topbar">
     <div class="tb-top">
-      <h1>TimeTrack <span class="tb-pro">Pro</span></h1>
+      <h1><svg class="brand-clock" aria-hidden="true" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#102732"/><circle cx="18" cy="18" r="11" fill="none" stroke="#c2f57b" stroke-width="2.6" stroke-dasharray="59 10" transform="rotate(-74 18 18)"/><path d="M18 11v7l5 3" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>TimeTrack <span class="tb-pro">Pro</span></h1>
       <div class="tb-actions">
         <button class="icon-btn" id="pinBtn" onclick="openChangePin()" aria-label="เปลี่ยนรหัส">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1556,7 +1759,7 @@ input:focus:not(:focus-visible) { outline: none; }
     </div>
     <!-- เกจรถตู้ -->
     <div class="tb-gauge" id="tbGauge">
-      <div class="gauge-track">
+      <span class="period-caption" id="payCaption"></span><div class="gauge-track">
         <!-- ทิวทัศน์ข้างถนน: หญ้าโค้ง 2 + ดอกเหลือง 1 + ดอกชมพู 1 — วิ่งตามถนนตอนรถแล่น -->
         <div class="gauge-grass" aria-hidden="true"><div class="grass-run" id="grassRun"><span class="gr gr-grass2"><svg viewBox="0 0 10 12"><path d="M3 12 L4 5 Q3 7 2 9 Q4 6 4 12 Z M6 12 L7 4 Q6 7 5 9 Q7 6 7 12 Z"/></svg></span><span class="gr gr-fy"><svg viewBox="0 0 10 14"><path class="stem" d="M5 14 L5 7 Q4 9 3 10 Q5 8 5 14 Z"/><path class="petal" d="M5 2 Q3 3 3 5 Q4 6 5 5 Q6 6 7 5 Q7 3 5 2 Z M5 5 Q3 5 2.5 6.5 Q3.5 7 5 6.5 Z M5 5 Q7 5 7.5 6.5 Q6.5 7 5 6.5 Z M5 5 Q4 6 4 7.5 Q5 7 5 6 Z M5 5 Q6 6 6 7.5 Q5 7 5 6 Z"/><circle class="center" cx="5" cy="5" r="1"/></svg></span><span class="gr gr-grass3"><svg viewBox="0 0 10 12"><path d="M5 12 L5 3 Q4 5 3 6 Q5 4 5 12 Q5 4 7 6 Q6 5 5 3 Z M2 12 L3 7 Q4 9 3 12 Z M8 12 L7 7 Q6 9 7 12 Z"/></svg></span><span class="gr gr-fp"><svg viewBox="0 0 10 14"><path class="stem" d="M5 14 L5 8 Q6 10 7 11 Q5 9 5 14 Z"/><path class="petal" d="M5 1 Q3.5 2 4 4 Q5 4 5 3 Q5 4 6 4 Q6.5 2 5 1 Z M5 4 Q3 4 2 5.5 Q3 6 4 5.5 Q4 6.5 5 6 Z M5 4 Q7 4 8 5.5 Q7 6 6 5.5 Q6 6.5 5 6 Z M5 6 Q4 7 4 8.5 Q5 8 5 7 Q5 8 6 8.5 Q6 7 5 6 Z"/><circle class="center" cx="5" cy="4.5" r=".9"/></svg></span><span class="gr gr-grass2"><svg viewBox="0 0 10 12"><path d="M3 12 L4 5 Q3 7 2 9 Q4 6 4 12 Z M6 12 L7 4 Q6 7 5 9 Q7 6 7 12 Z"/></svg></span><span class="gr gr-fy"><svg viewBox="0 0 10 14"><path class="stem" d="M5 14 L5 7 Q4 9 3 10 Q5 8 5 14 Z"/><path class="petal" d="M5 2 Q3 3 3 5 Q4 6 5 5 Q6 6 7 5 Q7 3 5 2 Z M5 5 Q3 5 2.5 6.5 Q3.5 7 5 6.5 Z M5 5 Q7 5 7.5 6.5 Q6.5 7 5 6.5 Z M5 5 Q4 6 4 7.5 Q5 7 5 6 Z M5 5 Q6 6 6 7.5 Q5 7 5 6 Z"/><circle class="center" cx="5" cy="5" r="1"/></svg></span><span class="gr gr-grass3"><svg viewBox="0 0 10 12"><path d="M5 12 L5 3 Q4 5 3 6 Q5 4 5 12 Q5 4 7 6 Q6 5 5 3 Z M2 12 L3 7 Q4 9 3 12 Z M8 12 L7 7 Q6 9 7 12 Z"/></svg></span><span class="gr gr-fp"><svg viewBox="0 0 10 14"><path class="stem" d="M5 14 L5 8 Q6 10 7 11 Q5 9 5 14 Z"/><path class="petal" d="M5 1 Q3.5 2 4 4 Q5 4 5 3 Q5 4 6 4 Q6.5 2 5 1 Z M5 4 Q3 4 2 5.5 Q3 6 4 5.5 Q4 6.5 5 6 Z M5 4 Q7 4 8 5.5 Q7 6 6 5.5 Q6 6.5 5 6 Z M5 6 Q4 7 4 8.5 Q5 8 5 7 Q5 8 6 8.5 Q6 7 5 6 Z"/><circle class="center" cx="5" cy="4.5" r=".9"/></svg></span></div></div>
         <div class="gauge-fill" id="gaugeFill"></div>
@@ -1574,7 +1777,17 @@ input:focus:not(:focus-visible) { outline: none; }
 
   <!-- PAGE: ADD -->
   <div id="page-add" class="page on">
-    <div class="card">
+      <div id="previewBox">
+        <div class="pv-row">
+          
+          <span class="pv-nums"><span class="pv-title">ประมาณการ OT และค่าเดินทาง</span>
+            <span class="pv-ot" id="pvOT"></span>
+            <span class="pv-total" id="pvTot" aria-live="polite"></span>
+          </span><span class="pv-type" id="pvType" hidden>-</span>
+        </div>
+        <div class="pv-detail" id="pvDetail"></div>
+      </div>
+    <div class="card shift">
       <div class="card-head">บันทึกเวลาทำงาน <span class="badge" id="todayType">-</span></div>
 
       <!-- Edit mode banner -->
@@ -1584,25 +1797,26 @@ input:focus:not(:focus-visible) { outline: none; }
       </div>
 
       <div class="row1">
-        <div class="fg"><label>วันที่</label>
-          <input type="date" id="fDate" oninput="APP.updatePreview()">
+        <div class="fg"><div class="date-line"><label class="date-control" for="fDate"><svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v16H4zM4 10h16M8 2v6M16 2v6"/></svg><span id="pickedDate">วันที่</span>
+          <input type="date" id="fDate" aria-label="เลือกวันที่ทำงาน" oninput="APP.updatePreview()"></label><button type="button" class="quick-today" onclick="pickWorkDate(todayStr())">วันนี้</button></div>
         </div>
       </div>
+      <div id="shiftWeek" class="week-strip" role="group" aria-label="เลือกวันทำงาน"></div>
       <div class="row2">
-        <div class="fg"><label>เวลาเข้า</label>
+        <div class="fg"><label for="fIn">เวลาเข้า</label>
           <input type="time" id="fIn" step="300" value="09:00" oninput="APP.updatePreview()">
         </div>
-        <div class="fg"><label>เวลาออก</label>
+        <div class="fg"><label for="fOut">เวลาออก</label>
           <input type="time" id="fOut" step="300" value="18:00" oninput="APP.updatePreview()">
         </div>
       </div>
       <!-- customOT เก็บค่าเงินงานพิเศษ (คำนวณอัตโนมัติจากเวลากะ) — ซ่อนไว้ -->
       <input type="hidden" id="fCustom" value="">
       <div class="row2 row-trans">
-        <div class="fg fg-trans"><label>ค่าเดินทาง (฿)</label>
+        <div class="fg fg-trans"><label for="fSpecial">ค่าเดินทาง (฿)</label>
           <input type="number" id="fSpecial" placeholder="0" min="0" max="99999" inputmode="numeric" oninput="APP.updatePreview()">
         </div>
-        <div class="fg"><label id="lblNote">สถานที่ / หมายเหตุ</label>
+        <div class="fg"><label for="fNote" id="lblNote">สถานที่ / หมายเหตุ</label>
           <input type="text" id="fNote" placeholder="เซเรนิตี้" oninput="APP.updatePreview()">
         </div>
       </div>
@@ -1618,25 +1832,14 @@ input:focus:not(:focus-visible) { outline: none; }
       <!-- แถวปุ่ม: ติ๊กงานพิเศษ (ซ้าย เล็ก) + บันทึก -->
       <div class="save-row">
         <button type="button" id="spToggle" class="sp-toggle" aria-pressed="false" onclick="APP.toggleSpecial()" title="งานพิเศษ — OT เหมา ฿200/ชม.">
-          <span class="sp-toggle-ic">⚡</span><span>เหมา</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg><span>เหมา</span>
         </button>
         <button class="btn-main" id="btnSave" onclick="APP.save()">
-          <span id="btnSaveIcon"></span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span id="btnSaveIcon"></span>
           <span id="btnSaveText">บันทึก</span>
         </button>
       </div>
 
-      <!-- รายงานยอด (ใต้ปุ่มบันทึก) -->
-      <div id="previewBox">
-        <div class="pv-row">
-          <span class="pv-type" id="pvType">-</span>
-          <span class="pv-nums">
-            <span class="pv-ot" id="pvOT"></span>
-            <span class="pv-total" id="pvTot"></span>
-          </span>
-        </div>
-        <div class="pv-detail" id="pvDetail"></div>
-      </div>
     </div>
 
     <div class="card">
@@ -1671,6 +1874,7 @@ input:focus:not(:focus-visible) { outline: none; }
 
   <!-- PAGE: LIST -->
   <div id="page-list" class="page">
+    <div class="section-head">รายการเวลา<select id="listJump" aria-label="ไปรอบจ่าย" hidden></select></div>
     <div class="last-sync-bar" id="lastSyncBar">—</div>
     <div id="listContent">
       <div class="loading-state">
@@ -1682,6 +1886,7 @@ input:focus:not(:focus-visible) { outline: none; }
 
   <!-- PAGE: DAILY -->
   <div id="page-daily" class="page">
+    <div class="section-head">รายได้รายวัน<select id="dailyJump" aria-label="ไปรอบจ่าย" hidden></select></div>
     <div id="dailyContent">
       <div class="loading-state">
         <div class="loading-dots"><div class="ld"></div><div class="ld"></div><div class="ld"></div></div>
@@ -1692,6 +1897,7 @@ input:focus:not(:focus-visible) { outline: none; }
 
   <!-- PAGE: MONTHLY -->
   <div id="page-monthly" class="page">
+    <div class="section-head">สรุปรายเดือน<button type="button" id="openReport" class="report-btn" onclick="openStatement()" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 8h.1"/></svg>สรุปส่งหัวหน้า</button></div>
     <div id="monthlyClock" class="monthly-clock"></div>
     <div class="period-label">เลือกปี, เดือน</div>
     <div class="ym-row">
@@ -1708,6 +1914,7 @@ input:focus:not(:focus-visible) { outline: none; }
 
   <!-- PAGE: DASHBOARD -->
   <div id="page-dashboard" class="page">
+    <div class="section-head">สรุปรายได้</div>
     <div id="dashboardContent">
       <div class="loading-state">
         <div class="loading-dots"><div class="ld"></div><div class="ld"></div><div class="ld"></div></div>
@@ -1733,21 +1940,29 @@ input:focus:not(:focus-visible) { outline: none; }
 </div>
 
 <!-- BOTTOM NAV — ลำดับ: รายการ · รายวัน · พวงมาลัย(บันทึก) · รายเดือน · สรุป -->
-<div id="bottomNav">
+<dialog id="reportView" onclose="clearStatement()" aria-label="สรุปประจำเดือน">
+  <img id="statement" alt="สรุปประจำเดือน">
+  <div class="report-tools">
+    <label><input type="checkbox" id="withSalary" onchange="paintStatement()">รวมเงินเดือน</label>
+    <button onclick="document.getElementById('reportView').close()">ปิด</button>
+    <a id="saveReport" download>บันทึกรูป</a>
+  </div>
+</dialog>
+<div id="bottomNav" role="navigation" aria-label="เมนูหลัก">
   <button class="nav-btn" onclick="APP.tab('list')" id="nav-list">
-    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="16" x2="8" y2="11"/><line x1="12" y1="16" x2="12" y2="8"/><line x1="16" y1="16" x2="16" y2="13"/></svg></span><span>รายการ</span><div class="nav-dot"></div>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1"/></svg></span><span>รายการ</span><div class="nav-dot"></div>
   </button>
   <button class="nav-btn" onclick="APP.tab('daily')" id="nav-daily">
-    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></span><span>รายวัน</span><div class="nav-dot"></div>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v15H3zM3 10h18M7 3v5M17 3v5M8 15h3"/></svg></span><span>รายวัน</span><div class="nav-dot"></div>
   </button>
-  <button class="nav-btn on" onclick="APP.tab('add')" id="nav-add">
-    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3.2v6.4M5.6 18.4l4.3-4.3M18.4 18.4l-4.3-4.3"/></svg></span><span>บันทึก</span><div class="nav-dot"></div>
+  <button class="nav-btn on" onclick="APP.tab('add')" id="nav-add" aria-current="page">
+    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"/></svg></span><span>บันทึก</span><div class="nav-dot"></div>
   </button>
   <button class="nav-btn" onclick="APP.tab('monthly')" id="nav-monthly">
-    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M21 12h-6a2 2 0 0 0 0 4h6v-4Z"/></svg></span><span>รายเดือน</span><div class="nav-dot"></div>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></span><span>รายเดือน</span><div class="nav-dot"></div>
   </button>
   <button class="nav-btn" onclick="APP.tab('dashboard')" id="nav-dashboard">
-    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span><span>สรุป</span><div class="nav-dot"></div>
+    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12M12 20V4M20 20V9"/></svg></span><span>สรุป</span><div class="nav-dot"></div>
   </button>
 </div>
 
@@ -2391,6 +2606,8 @@ const APP = {
     document.getElementById('page-' + name).classList.add('on');
     document.getElementById('nav-' + name).classList.add('on');
     STATE.currentPage = name;
+    document.querySelectorAll('.nav-btn').forEach(b=>b.setAttribute('aria-current',b.id==='nav-'+name?'page':'false'));
+    window.scrollTo({top:0,behavior:'instant'});
     if (name === 'list') renderList();
     if (name === 'daily') renderDaily();
     if (name === 'monthly') renderMonthly();
@@ -2412,7 +2629,7 @@ const APP = {
     document.getElementById('fSpecial').value = '';
     document.getElementById('fNote').value = '';
     this.applySpecialUI(false);
-    document.getElementById('previewBox').style.display = 'none';
+    this.updatePreview();
     // Restore from sheet
     APP.sync(false);
   },
@@ -2431,7 +2648,11 @@ const APP = {
       el.style.background = t==='normal'?'var(--accent-soft)':t==='wednesday'?'var(--amber)':'var(--rose)';
       el.style.color = t==='normal'?'var(--accent-ink)':t==='wednesday'?'#8A5F00':'#9D1761';
     }
-    if (!date || !tin || !tout) return;
+    renderWeek(date);
+    if (!date || !tin || !tout) {
+      document.getElementById('previewBox').style.display='none';
+      return;
+    }
 
     const noteVal = (document.getElementById('fNote').value || '').trim();
     const isSpecial = document.getElementById('spToggle').classList.contains('on');
@@ -2448,8 +2669,8 @@ const APP = {
 
     document.getElementById('pvType').textContent = typeLabel;
     document.getElementById('pvType').className = 'pv-type ' + c.type;
-    document.getElementById('pvOT').textContent = isSpecial ? `⚡ เหมา${noteVal ? ' · ' + noteVal : ''}` : 'งานปกติ';
-    document.getElementById('pvTot').textContent = `รวม ${fmtBaht(c.total)}`;
+    document.getElementById('pvOT').textContent = (isSpecial ? 'งานเหมา' : 'งานปกติ') + '  ·  '+tin+' – '+tout;
+    document.getElementById('pvTot').textContent = fmtBaht(c.total);
 
     // ── ใบเสร็จกางบรรทัด: ช่วงเวลา × เรท = เงิน (สี hex ตายตัว — กันหายในธีมมืด) ──
     const segs = isSpecial ? specialOT(tin, tout, date, this._spRate(), dayType).segs : dayOTBands(date, tin, tout, dayType).segs;
@@ -2587,7 +2808,7 @@ const APP = {
     document.getElementById('fSpecial').value = '';
     document.getElementById('fNote').value = '';
     this.applySpecialUI(false);
-    document.getElementById('previewBox').style.display = 'none';
+    this.updatePreview();
   },
 
 
@@ -2880,9 +3101,9 @@ function renderList() {
     const periodTotal = recs.reduce((s,r)=>s+calcOT(r).total, 0);
     const totalStr = Math.round(periodTotal).toLocaleString('th-TH') + '฿';
     const collapsed = !!STATE.collapsedListPeriods[p];
-    html += `<div class="period-block">
+    html += `<div class="period-block" data-period="${p}">
       <div class="period-hd ${collapsed?'collapsed':''}" onclick="toggleListPeriod('${p}')">
-        <div class="period-name">${periodShortTH(p)} <span class="period-caret">${collapsed?'▸':'▾'}</span></div>
+        <div class="period-name">${periodLabel(p)} <span class="period-caret">${collapsed?'▸':'▾'}</span></div>
         <div class="period-sum">${totalStr}</div>
       </div>`;
 
@@ -2952,9 +3173,9 @@ function renderDaily() {
     const periodTotal = recs.reduce((s, r) => s + calcOT(r).total, 0);
     const totalStr = Math.round(periodTotal).toLocaleString('th-TH') + '฿';
     const collapsed = !!STATE.collapsedDailyPeriods[p];
-    html += `<div class="period-block">
+    html += `<div class="period-block" data-period="${p}">
       <div class="period-hd ${collapsed?'collapsed':''}" onclick="toggleDailyPeriod('${p}')">
-        <div class="period-name">${periodShortTH(p)} <span class="period-caret">${collapsed?'▸':'▾'}</span></div>
+        <div class="period-name">${periodLabel(p)} <span class="period-caret">${collapsed?'▸':'▾'}</span></div>
         <div class="period-sum">${totalStr}</div>
       </div>
       ${collapsed ? '' : `<div class="daily-list">`}`;
@@ -3015,6 +3236,132 @@ function updateMonthlyClock() {
 setInterval(() => { if (STATE.currentPage === 'monthly') updateMonthlyClock(); }, 1000);
 
 /* ── RENDER: MONTHLY ── */
+// Calendar controls only change the existing date field. Payroll still uses getPeriod and calcOT.
+function shiftDate(value, delta) {
+  const d=new Date(value+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()+delta);
+  return d.toISOString().slice(0,10);
+}
+function pickWorkDate(value) {
+  document.getElementById('fDate').value=value;
+  APP.updatePreview();
+}
+function renderWeek(date) {
+  const week=document.getElementById('shiftWeek');
+  if (!week || week.dataset.date===date) return;
+  week.dataset.date=date;
+  const first=date||todayStr();
+  const offset=(new Date(first+'T12:00:00Z').getUTCDay()+6)%7;
+  week.replaceChildren();
+  ['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'].forEach((label,i)=>{
+    const value=shiftDate(first,i-offset), btn=document.createElement('button');
+    btn.type='button';
+    btn.setAttribute('aria-label',dayName(value)+' '+Number(value.slice(-2))+' '+periodLabel(value.slice(0,7)));
+    btn.setAttribute('aria-pressed',String(value===date));
+    if(value===todayStr())btn.setAttribute('aria-current','date');
+    btn.textContent=label;
+    const number=document.createElement('b');
+    number.textContent=Number(value.slice(-2));btn.append(number);
+    btn.onclick=()=>pickWorkDate(value);
+    week.append(btn);
+  });
+  document.getElementById('pickedDate').textContent=date?dayName(date)+' '+Number(date.slice(-2))+' '+periodLabel(date.slice(0,7)):'เลือกวันที่';
+}
+function updatePeriodMenu(page) {
+  const menu=document.getElementById(page+'Jump');
+  const blocks=[...document.querySelectorAll('#page-'+page+' .period-block')];
+  menu.hidden=!blocks.length;
+  menu.replaceChildren(new Option('ไปรอบจ่าย',''));
+  blocks.forEach((block,i)=>{
+    const head=block.querySelector('.period-hd');
+    const period=block.dataset.period;
+    menu.add(new Option(periodLabel(period),String(i)));
+    head.setAttribute('role','button');
+    head.setAttribute('aria-expanded',String(!head.classList.contains('collapsed')));
+    head.tabIndex=0;
+    head.onkeydown=e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();head.click();}
+    };
+  });
+  menu.onchange=()=>{
+    if(menu.value==='')return;
+    const block=blocks[Number(menu.value)];
+    block.querySelector('.period-hd').scrollIntoView({block:'start'});
+    menu.value='';
+  };
+}
+
+// Monthly report is drawn locally, using the same aggregate values as the monthly tab.
+let reportData=null;
+function clearStatement() {
+  document.getElementById('withSalary').checked=false;
+  document.getElementById('statement').removeAttribute('src');
+  document.getElementById('statement').alt='';
+  document.getElementById('saveReport').removeAttribute('href');
+}
+function openStatement() {
+  if(!reportData)return;
+  document.getElementById('withSalary').checked=false;
+  paintStatement();
+  document.getElementById('reportView').showModal();
+}
+function paintStatement() {
+  const d=reportData;
+  if(!d)return;
+  const full=document.getElementById('withSalary').checked;
+  const canvas=document.createElement('canvas');
+  const height=(full?720:527)+(d.alert?38:0);
+  canvas.width=420*3;canvas.height=height*3;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(3,3);
+  const ink='#102732', muted='#4b6070',green='#096f64';
+  const box=(y,h,color)=>{ctx.fillStyle=color;ctx.fillRect(0,y,420,h)};
+  const text=(v,x,y,size=15,weight=600,color=ink,right=false,max=370)=>{
+    ctx.font=weight+' '+size+'px "Noto Sans Thai", sans-serif';
+    ctx.textAlign=right?'right':'left';ctx.fillStyle=color;
+    ctx.fillText(String(v),x,y,max);
+  };
+  const amount=num=>Number(num).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const row=(label,value,y,emphasis=false)=>{
+    text(label,22,y,15,emphasis?750:500,ink,false,205);
+    text(amount(value),398,y,16,700,emphasis?green:ink,true,164);
+  };
+  box(0,height,'white');box(0,110,ink);
+  text('TimeTrack PRO',22,29,13,700,'#c2f57b');
+  text('สรุปประจำเดือน',22,65,23,700,'white');
+  text(periodLabel(d.period),398,65,21,700,'white',true,165);
+  text('รอบทำงาน 26 '+periodLabel(periodAdd(d.period,-1))+' – 25 '+periodLabel(d.period),22,93,14,500,'#dce8ef');
+  text('ทำงาน '+d.days+' วัน',22,141,18,700);
+  text('OT รวม '+d.totalOTHours.toFixed(2)+' ชม.',398,141,17,700,green,true,216);
+  text('ปกติ '+d.normalDays+' วัน   ·   วันหยุด '+d.wedDays+' วัน   ·   นักขัตฤกษ์ '+d.holDays+' วัน',22,167,14,500,muted);
+  box(184,32,'#f0f4f6');
+  text('รายการ',22,206,13,600,muted);text('ชั่วโมง',234,206,13,600,muted,true);text('จำนวนเงิน (บาท)',398,206,13,600,muted,true);
+  d.bands.forEach(([name,hrs,money],i)=>{
+    const y=242+i*32;
+    text(name,22,y);text(hrs.toFixed(2),234,y,15,500,muted,true);
+    text(amount(money),398,y,15,650,ink,true,146);
+  });
+  box(354,1,'#dee6eb');
+  row('รวม OT และงานเหมา',d.totalOT,381);
+  row('ค่าเดินทางทั้งหมด',d.totalTrAll,413);
+  box(428,50,'#e7f6ef');
+  row('รวม OT และค่าเดินทาง',d.totalOT+d.totalTrAll,459,true);
+  if(full){
+    row('เงินเดือน',d.SALARY,506);
+    row('เบี้ยขยัน',d.ALLOWANCE,536);
+    row('รายได้ก่อนหัก',d.totalIncome,566);
+    row('หักประกันสังคม',d.SOCIAL_SEC,596);
+    row('รายได้สุทธิ',d.netAfterSoc,626,true);
+    text('งวดแรก '+amount(d.FIRST_PMT)+'   ·   งวดสอง '+amount(d.secondPmt)+' บาท',22,657,14,600);
+  }
+  if(d.alert)text(d.alert,22,height-51,13,650,'#9b440c');
+  text('ข้อมูล ณ '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' น.',22,height-19,12,500,muted);
+  const image=document.getElementById('statement'),link=document.getElementById('saveReport');
+  image.src=canvas.toDataURL('image/png');
+  image.alt='รอบ '+periodLabel(d.period)+' รวม OT และค่าเดินทาง '+amount(d.totalOT+d.totalTrAll)+' บาท'+(full?' รายได้สุทธิ '+amount(d.netAfterSoc)+' บาท':'')+' '+d.alert;
+  link.href=image.src;link.download='TimeTrack-'+d.period+(full?'-full':'-OT')+'.png';
+}
+
 function renderMonthly() {
   const records = mergeAll();
   const ysEl = document.getElementById('yearSelect');
@@ -3068,6 +3415,9 @@ function renderMonthly() {
 
   // ── สรุปยอดของเดือนที่เลือก ──
   const recs = records.filter(r => getPeriod(r.date) === STATE.selectedPeriod);
+  reportData=null;
+  document.getElementById('openReport').disabled=!recs.length;
+  if(!recs.length)document.getElementById('reportView').close();
   let tot100=0,tot150=0,tot200=0,totCustom=0,totTrans=0,totSpecial=0;
   let hr100=0,hr150=0,hr200=0,transCnt=0,specialCnt=0,totCustomHr=0;
   let normalDays=0,wedDays=0,holDays=0,totalOTHours=0;
@@ -3115,6 +3465,16 @@ function renderMonthly() {
   const totalIncome=grossSalary+totalOT+totalTrAll;
   const netAfterSoc=totalIncome-SOCIAL_SEC;
   const secondPmt=netAfterSoc-FIRST_PMT;
+  const pending=recs.filter(r=>r._pending).length;
+  const conflicts=pendingConflicts().filter(x=>getPeriod(x.date)===STATE.selectedPeriod).length;
+  const notices=[];
+  if(!STATE.syncOK)notices.push('ยังไม่ยืนยันการซิงค์');
+  if(pending)notices.push('รวมรอซิงค์ '+pending+' วัน');
+  if(conflicts)notices.push('ไม่นับวันซ้ำ '+conflicts+' รายการ');
+  reportData={period:STATE.selectedPeriod,days:recs.length,normalDays,wedDays,holDays,totalOTHours,
+    bands:[['OT × 1.0',hr100,tot100],['OT × 1.5',hr150,tot150],['OT × 2.0',hr200,tot200],['งานเหมา',totCustomHr,totCustom]],
+    totalOT,totalTrAll,SALARY,ALLOWANCE,totalIncome,SOCIAL_SEC,netAfterSoc,FIRST_PMT,secondPmt,alert:notices.join(' · ')};
+  if(document.getElementById('reportView').open)paintStatement();
   // ประกอบ label ของ Custom: แสดง "ชื่อ ชั่วโมง×จำนวนครั้ง" ต่อสถานที่
   // เช่น "Aiya 20.0ชม.×2", "Garrison 8.5ชม.×1"
   const customLabel = Object.keys(customNotes).length === 0 ? 'Custom'
@@ -4081,6 +4441,8 @@ function setGauge(pct, state, count) {
   let displayPct;
   if (state === 'offline') displayPct = 8;
   else displayPct = 8 + (pct / 100) * 84;  // 0% → 8%, 100% → 92%
+  document.getElementById('payCaption').textContent='รอบ '+periodLabel(getPeriod(todayStr()));
+  document.getElementById('gaugeFill').style.width=pct+'%';
   van.style.left = displayPct + '%';
 
   van.classList.remove('offline','loading','online');
@@ -4209,6 +4571,9 @@ function submitChangePin() {
 
   // แสดง PIN lock ก่อนใช้งาน
   showPinLock();
+  for(const page of ['list','daily']){
+    new MutationObserver(()=>updatePeriodMenu(page)).observe(document.getElementById(page+'Content'),{childList:true});
+  }
   loadLocal();
   // มีข้อมูลในแคชแล้ว → ขึ้น "Loading" พร้อมข้อมูลจริงเลย (ไม่ต้องโชว์ Offline ทั้งที่มีของ)
   setGauge(periodProgressPct(), STATE.fromCache ? 'loading' : 'offline', STATE.sheetRecords.length);

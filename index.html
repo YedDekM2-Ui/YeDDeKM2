@@ -1601,8 +1601,6 @@ button:focus-visible,select:focus-visible,[role=button]:focus-visible {outline:3
 .report-tools {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));font-size:13px;color:#263c46;}
 .report-tools a,.report-tools button {border:0;border-radius:9px;font:650 14px var(--font);text-decoration:none;padding:11px 16px;background:#ecf1f3;color:#102732;}
 .report-tools a {background:#096f64;color:white;}
-.report-tools label {display:flex;align-items:center;gap:6px;min-height:40px;}
-.report-tools input {accent-color:#096f64;width:18px;height:18px;}
 body:has(#reportView[open]) {overflow:hidden;}
 #pinLock {overflow:auto;--neu-inset:inset 2px 2px 5px #24395535;--neu-shadow-sm:0 3px 9px #24395522;}
 .pin-box {margin:auto;}
@@ -1978,7 +1976,6 @@ body #monthlyClock{border-radius:20px;border:1px solid var(--card-border)}
 <dialog id="reportView" onclose="clearStatement()" aria-label="สรุปประจำเดือน">
   <img id="statement" alt="สรุปประจำเดือน">
   <div class="report-tools">
-    <label><input type="checkbox" id="withSalary" onchange="paintStatement()">รวมเงินเดือน</label>
     <button onclick="document.getElementById('reportView').close()">ปิด</button>
     <a id="saveReport" download>บันทึกรูป</a>
   </div>
@@ -3329,23 +3326,20 @@ function updatePeriodMenu(page) {
 // Monthly report is drawn locally, using the same aggregate values as the monthly tab.
 let reportData=null;
 function clearStatement() {
-  document.getElementById('withSalary').checked=false;
   document.getElementById('statement').removeAttribute('src');
   document.getElementById('statement').alt='';
   document.getElementById('saveReport').removeAttribute('href');
 }
 function openStatement() {
   if(!reportData)return;
-  document.getElementById('withSalary').checked=false;
   paintStatement();
   document.getElementById('reportView').showModal();
 }
 function paintStatement() {
   const d=reportData;
   if(!d)return;
-  const full=document.getElementById('withSalary').checked;
   const canvas=document.createElement('canvas');
-  const height=(full?720:527)+(d.alert?38:0);
+  const height=720+(d.alert?38:0);
   canvas.width=420*3;canvas.height=height*3;
   const ctx=canvas.getContext('2d');
   ctx.scale(3,3);
@@ -3384,20 +3378,18 @@ function paintStatement() {
   if(d.trips) text("x"+d.trips,234,413,13,400,"#788995",true,60);
   box(428,50,'#e7f6ef');
   row('รวม OT และค่าเดินทาง',d.totalOT+d.totalTrAll,459,true);
-  if(full){
-    row('เงินเดือน',d.SALARY,506);
-    row('เบี้ยขยัน',d.ALLOWANCE,536);
-    row('รายได้ก่อนหัก',d.totalIncome,566);
-    row('หักประกันสังคม',d.SOCIAL_SEC,596);
-    row('รายได้สุทธิ',d.netAfterSoc,626,true);
-    text('งวดแรก '+amount(d.FIRST_PMT)+'   ·   งวดสอง '+amount(d.secondPmt)+' บาท',22,657,14,600);
-  }
+  row('เงินเดือน',d.SALARY,506);
+  row('เบี้ยขยัน',d.ALLOWANCE,536);
+  row('รายได้ก่อนหัก',d.totalIncome,566);
+  row('หักประกันสังคม',d.SOCIAL_SEC,596);
+  row('รายได้สุทธิ',d.netAfterSoc,626,true);
+  text('งวดแรก '+amount(d.FIRST_PMT)+'   ·   งวดสอง '+amount(d.secondPmt)+' บาท',22,657,14,600);
   if(d.alert)text(d.alert,22,height-51,13,650,'#9b440c');
   text('ข้อมูล ณ '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' น.',22,height-19,12,500,muted);
   const image=document.getElementById('statement'),link=document.getElementById('saveReport');
   image.src=canvas.toDataURL('image/png');
-  image.alt='รอบ '+periodLabel(d.period)+' รวม OT และค่าเดินทาง '+amount(d.totalOT+d.totalTrAll)+' บาท'+(full?' รายได้สุทธิ '+amount(d.netAfterSoc)+' บาท':'')+' '+d.alert;
-  link.href=image.src;link.download='TimeTrack-'+d.period+(full?'-full':'-OT')+'.png';
+  image.alt='รอบ '+periodLabel(d.period)+' รวม OT และค่าเดินทาง '+amount(d.totalOT+d.totalTrAll)+' บาท'+' รายได้สุทธิ '+amount(d.netAfterSoc)+' บาท'+' '+d.alert;
+  link.href=image.src;link.download='TimeTrack-'+d.period+'-full.png';
 }
 
 function renderMonthly() {

@@ -1,0 +1,108 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>PIKTAX</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7fc;color:#071f49;font:16px/1.5 -apple-system,"Leelawadee UI",sans-serif}main{margin:auto;max-width:540px;padding:0 16px 116px}header{display:flex;align-items:center;justify-content:space-between;padding:22px 3px 16px}strong{font-size:23px;letter-spacing:-1px}strong span{color:#0566b7}small,label{font-size:14px;color:#4b6079}section,dialog{background:white;border:0;border-radius:18px;padding:18px;box-shadow:0 6px 25px #1433500a}button,input,select{font:inherit;color:inherit;border:1px solid #cedcea;background:white;width:100%;min-width:0;min-height:48px;border-radius:11px;padding:9px 10px}button{cursor:pointer;font-weight:600;touch-action:manipulation}button:disabled{opacity:.55}button:active{transform:scale(.985)}.group,nav{display:flex;gap:4px}.group{background:#eef4fa;padding:4px;border-radius:14px}.group button,nav button{border:0;background:transparent;padding:4px;font-size:15px;color:#4b6079}.group [aria-pressed=true],.primary{background:#0566b7;color:white;border:0}.group [data-type=INCOME][aria-pressed=true]{background:#067454}label{display:block;margin:13px 0 0}input,select{display:block;font-size:16px;margin:4px 0;color:#071f49}#amount{border:0;font-size:43px;font-weight:650;text-align:center;padding:0;letter-spacing:-1px;font-variant-numeric:tabular-nums}#amount::placeholder{color:#8296af}.center{text-align:center;margin:20px 0 15px}#pick{background:#ecf5ff;color:#055ba3;border:1px dashed #87b6e0;display:flex;align-items:center;justify-content:center;gap:9px}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);background:white;width:min(100%,540px);padding:8px 4px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #dce6ef}nav button{font-size:13px}nav svg{display:block;margin:0 auto 3px}nav [aria-pressed=true]{color:#0566b7;background:#eff6ff;border-radius:12px}.primary{margin-top:18px;min-height:52px}h2{font-size:21px;margin:0 0 10px}pre,#status,#hint{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}#status:not(:empty){padding:12px;background:#fff4d9;border-radius:10px;margin-bottom:12px;color:#724415}#status.ok{background:#dff6ef;color:#07573e}dialog{width:min(92%,450px);color:inherit}dialog::backdrop{background:#071f4966}dialog button{margin-top:9px}img{width:100%;max-height:340px;object-fit:contain}article{border-bottom:1px solid #e1e9f2;padding:12px 0;overflow-wrap:anywhere}article b{float:right;margin-left:8px}.plus{color:#067454}[hidden]{display:none!important}#hint{font-size:14px;color:#4b6079}
+</style></head><body><main>
+<header><strong>PIK<span>TAX</span></strong><small id="today"></small></header>
+<div role="status" id="status"></div>
+<section id="entry"><form id="form">
+<div class="group"><button type="button" data-type="EXPENSE">จ่าย</button><button type="button" data-type="INCOME">รับ</button><button type="button" data-type="TRANSFER">โอนเอง</button></div>
+<label class="center">จำนวนเงิน (บาท)<input id="amount" placeholder="0.00" inputmode="decimal" required maxlength="15" pattern="[0-9]+([.][0-9]{1,2})?"></label>
+<input hidden type="file" id="file" accept="image/*"><button type="button" id="pick"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>เลือกรูปสลิปจากอัลบั้ม</button>
+<div hidden id="proof"><img id="photo" alt="หลักฐานที่เลือก"><div id="hint"></div><button type="button" id="remove">เอารูปออกและล้างรายการ</button></div>
+<label><span id="source">บัญชี</span><select id="account" required></select></label>
+<label hidden id="dest">เข้าบัญชี<select id="to"></select></label>
+<label>วันที่รายการ <b id="thaiDate"></b><input type="date" required id="date"></label>
+<label>รายละเอียด<input id="description" maxlength="120" placeholder="เช่น ค่าน้ำมัน"></label>
+<label hidden id="classification">สถานะภาษี<select id="tax"><option value="UNKNOWN">รอตรวจสอบ</option><option value="TAXABLE">นับเป็นรายได้ที่ต้องเสียภาษี</option><option value="NON_TAXABLE">ไม่ต้องเสียภาษี</option></select></label>
+<button class="primary" id="review">ตรวจรายการ</button></form></section>
+<section id="report" hidden><h2 id="heading"></h2><label>เดือนที่แสดง<input type="month" id="month"></label><pre id="summary"></pre><div id="rows"></div></section>
+<dialog id="dialog"><h2>ตรวจอีกครั้งก่อนบันทึก</h2><pre id="details"></pre><button class="primary" id="confirm">ยืนยันบันทึก</button><button id="edit">กลับไปแก้ไข</button></dialog>
+<nav><button data-page="entry"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7 12h10m-5-5v10"/></svg>บันทึก</button><button data-page="history"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7m7-10v5l3 2"/></svg>ประวัติ</button><button data-page="summary"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/></svg>สรุป</button><button data-page="tax"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 15l6-7m-6 0h.1m5.9 7h.1"/></svg>ภาษี</button></nav>
+</main><script>
+const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)],value=id=>$(id).value
+const labels={EXPENSE:'จ่าย',INCOME:'รับ',TRANSFER:'โอนเอง'},money=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:4}),thai=d=>new Date(d+'T12:00:00+07:00').toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'long'})
+let type,page,today,ticket='',photo='',pending,id,busy=false
+function notice(s,ok=false){$('status').textContent=s;$('status').className=ok?'ok':'';window.scrollTo(0,0)}
+function rpc(name,...args){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args))}
+async function run(msg,fn){
+ if(busy)return
+ busy=true;notice(msg);$('form').inert=true;all('button,input,select').forEach(b=>b.disabled=true)
+ try{await fn()}catch(e){notice((e.message||'เชื่อมต่อไม่ได้').replace(/^Error: /,'').slice(0,160))}
+ finally{busy=false;$('form').inert=false;all('button,input,select').forEach(b=>b.disabled=false)}
+}
+function choose(t){
+ type=t;all('[data-type]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===t))
+ $('source').textContent=t==='TRANSFER'?'จากบัญชี':t==='INCOME'?'บัญชีรับเงิน':'บัญชีที่จ่าย'
+ $('dest').hidden=t!=='TRANSFER';$('to').required=t==='TRANSFER';$('classification').hidden=t!=='INCOME'
+}
+function displayDate(){$('thaiDate').textContent=value('date')?thai(value('date')):''}
+$('date').onchange=displayDate
+function reset(){
+ $('form').reset();$('date').value=today;$('proof').hidden=true;$('photo').removeAttribute('src');photo=ticket='';id=crypto.randomUUID();choose('EXPENSE')
+ displayDate()
+}
+function openPage(p){
+ page=p;notice('');all('[data-page]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page===page))
+ $('entry').hidden=p!=='entry';$('report').hidden=p==='entry'
+ if(p==='entry')return
+ $('heading').textContent={history:'ประวัติรายการ',summary:'สรุปรายเดือน',tax:'ภาษีประมาณการรายปี'}[p]
+ $('rows').replaceChildren();$('summary').textContent=''
+ run('กำลังอ่านบัญชี…',async()=>{
+ const r=await rpc('phoneReport',value('month'));notice('')
+ if(p!=='history'){$('summary').textContent=p==='tax'?r.tax:r.summary;return}
+ if(!r.rows.length)$('summary').textContent='ยังไม่มีรายการเดือนนี้'
+ for(const [date,acc,desc,amt] of r.rows){
+ const line=document.createElement('article'),b=document.createElement('b'),small=document.createElement('small')
+ b.textContent=(amt>0?'+':'')+money(amt);b.className=amt>0?'plus':'';small.textContent=date+' · '+acc
+ line.append(b,small,document.createElement('br'),desc);$('rows').append(line)
+ }
+ })
+}
+all('[data-type]').forEach(b=>b.onclick=()=>choose(b.dataset.type))
+all('[data-page]').forEach(b=>b.onclick=()=>openPage(b.dataset.page))
+$('month').onchange=()=>openPage(page)
+$('pick').onclick=()=>$('file').click()
+$('remove').onclick=()=>{reset();notice('')}
+$('file').onchange=()=>{
+ const f=$('file').files[0];if(!f)return
+ $('file').value=''
+ run('กำลังอ่านรูป กรุณารอสักครู่…',async()=>{
+ const img=new Image(),url=URL.createObjectURL(f)
+ try{img.src=url;await img.decode()}finally{URL.revokeObjectURL(url)}
+ const c=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(img.width,img.height))
+ c.width=img.width*scale;c.height=img.height*scale
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height)
+ const data=c.toDataURL('image/jpeg',.89),raw=data.split(',')[1],r=await rpc('phoneRead',raw)
+ reset();photo=raw;ticket=r.ticket;$('photo').src=data;$('proof').hidden=false
+ for(const key of ['amount','date','account','to','description'])$(key).value=r[key]||''
+ choose(r.type);$('hint').textContent=r.ref?'อ้างอิง '+r.ref:'ไม่พบเลขอ้างอิง ตรวจรายการซ้ำก่อนบันทึก'
+ displayDate();notice('ตรวจยอด วันที่ ประเภท และบัญชีให้ตรงกับรูป')
+ })
+}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ if(!today||!type||!(+value('amount')>0))return notice('เลือกประเภทและกรอกยอดมากกว่า 0')
+ if(type==='TRANSFER'&&value('account')===value('to'))return notice('เลือกบัญชีปลายทางที่ต่างกัน')
+ pending={id,type,photo,ticket,tax:type==='INCOME'?value('tax'):'UNKNOWN'}
+ for(const k of ['amount','date','account','to','description'])pending[k]=value(k)
+ $('details').textContent=[labels[type]+' '+money(pending.amount)+' บาท',pending.account+(type==='TRANSFER'?' → '+pending.to:''),thai(pending.date),pending.description,type==='INCOME'?$('tax').selectedOptions[0].text:'',photo?'แนบสลิป 1 รูป':'ไม่มีรูปแนบ'].filter(Boolean).join('\n')
+ $('dialog').showModal()
+}
+$('edit').onclick=()=>$('dialog').close()
+$('confirm').onclick=()=>{
+ $('dialog').close()
+ run('กำลังบันทึก…',async()=>{
+ try{await rpc('phoneSave',pending)}catch(e){throw Error(e.message+' · ตรวจประวัติก่อนลองซ้ำ')}
+ $('month').value=pending.date.slice(0,7);pending=null;reset();notice('บันทึกลง PIKTAX แล้ว',true)
+ })
+}
+openPage('entry')
+run('กำลังเปิด PIKTAX…',async()=>{
+ const r=await rpc('phoneStart');today=r.today
+ for(const k of ['account','to']){
+ $(k).add(new Option('เลือกบัญชี','','default',true))
+ for(const [code,name] of r.accounts)$(k).add(new Option(code+' · '+name,code))
+ }
+ $('month').value=today.slice(0,7);$('today').textContent=thai(today);reset();notice('')
+})
+</script></body></html>

@@ -2190,6 +2190,10 @@ async function editRec(date) {
 
 /* ── DELETE RECORD ── */
 function deleteRec(date) {
+  if (pendingConflicts().some(x => x.date === date)) {
+    toast('วันนี้มีรายการรอซิงค์อยู่ กรุณาตรวจสอบก่อนลบ', 'err');
+    return;
+  }
   document.getElementById('modalTitle').textContent = 'ยืนยันการลบ';
   document.getElementById('modalSub').textContent = `ลบข้อมูลวันที่ ${date} ใช่หรือไม่?`;
   document.getElementById('confirmModal').classList.add('show');
@@ -2214,6 +2218,7 @@ function deleteRec(date) {
 
 /* ── DELETE ALL ── */
 function deleteAll() {
+  if (pendingConflicts().length) return toast('ตรวจรายการรอซิงค์ที่วันซ้ำก่อนลบทั้งหมด', 'err');
   document.getElementById('modalTitle').textContent = 'ลบข้อมูลทั้งหมด';
   document.getElementById('modalSub').textContent = 'ลบข้อมูลทุกรายการทั้งใน Local และ Sheets ใช่หรือไม่?';
   document.getElementById('confirmModal').classList.add('show');
@@ -2489,7 +2494,8 @@ const APP = {
 
     const dayType = getDayType(date, STATE.editingDate === date ? STATE.editingType : null);
     const isEdit = !!STATE.editingDate;
-    const original = STATE.localRecs.find(r => r.date === STATE.editingDate && r._pending);
+    const conflicts = isEdit ? pendingConflicts().filter(x => x.date === STATE.editingDate) : [];
+    const original = conflicts.length ? null : STATE.localRecs.find(r => r.date === STATE.editingDate && r._pending);
     const origDate = original ? original._origDate : STATE.editingDate;
     // ถ้ากำลังแก้ไข แต่เปลี่ยนวันที่ไปชนวันอื่นที่มีอยู่ → กัน
     // ถ้าไม่ได้แก้ไข (เพิ่มใหม่) แล้ววันนี้มีอยู่แล้ว → กันบันทึกซ้ำ
@@ -2525,9 +2531,9 @@ const APP = {
     if (isEdit) {
       // เอาวันเดิมออกจาก local (ถ้ามี) แล้วใส่ตัวใหม่
       STATE.localRecs = STATE.localRecs.filter(r =>
-        r.date !== STATE.editingDate && r.date !== date);
+        conflicts.some(x => x.local === r) || (r.date !== STATE.editingDate && r.date !== date));
       // เอาวันเดิมออกจาก sheetRecords ใน memory ด้วย (จะถูกเขียนใหม่)
-      STATE.sheetRecords = STATE.sheetRecords.filter(r =>
+      if (!conflicts.length) STATE.sheetRecords = STATE.sheetRecords.filter(r =>
         r.date !== STATE.editingDate && r.date !== date);
     }
     rec._pending = true;
@@ -2613,6 +2619,11 @@ const APP = {
   },
 
   async handleImportFile(input) {
+    if (pendingConflicts().length) {
+      toast('ยังมีรายการรอซิงค์ที่วันซ้ำ กรุณาตรวจสอบก่อนนำเข้า', 'err');
+      input.value = '';
+      return;
+    }
     const file = input.files && input.files[0];
     if (!file) return;
     try {
@@ -2801,6 +2812,46 @@ async function rateCancel() {
 }
 
 /* ── RENDER: LIST ── */
+function pendingConflicts() {
+  const day = d => String(d).split('T')[0].trim();
+  const sheets = new Map(STATE.sheetRecords.map(r => [day(r.date), r]));
+  const conflicts = [];
+  for (const local of STATE.localRecs) {
+    if (!local._pending) continue;
+    const date = day(local.date), sheet = sheets.get(date);
+    if (sheet && (local.id == null || String(sheet.id) !== String(local.id))) {
+      conflicts.push({date, local, sheet});
+    }
+  }
+  return conflicts.sort((a,b) => b.date.localeCompare(a.date));
+}
+
+function keepSheetRow(index) {
+  const item = pendingConflicts()[index];
+  if (!item || !confirm('ใช้ข้อมูล Sheets ของวันที่ ' + item.date + ' และลบเฉพาะรายการรอซิงค์ในเครื่อง ' + item.local.timeIn + ' – ' + item.local.timeOut + ' ใช่ไหม?')) return;
+  STATE.localRecs = STATE.localRecs.filter(r => r !== item.local);
+  saveLocal();
+  renderList();
+}
+
+function renderPendingConflicts() {
+  const rows = pendingConflicts();
+  if (!rows.length) return '';
+  const safe = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const detail = r => safe([r.timeIn + ' – ' + r.timeOut, +r.customOT ? 'งานเหมา ' + r.customOT : '',
+    +r.specialTransport ? 'เดินทาง ' + r.specialTransport : '', r.note].filter(Boolean).join(' · '));
+  return `<section class="rec" style="overflow-wrap:anywhere" aria-label="รายการรอซิงค์ที่วันซ้ำ">
+    <div class="rec-date">รอซิงค์ · วันซ้ำ ${rows.length} รายการ</div>
+    <div>ใช้ยอดจาก Sheets เท่านั้น รายการในเครื่องไม่รวมในยอด</div>
+    ${rows.map(({date,local,sheet}, index) => `<div style="margin-top:10px">
+      <strong>${safe(date)}</strong>
+      <div>ในเครื่อง · ${detail(local)}</div>
+      <div>Sheets · ${detail(sheet)}</div>
+      <button type="button" class="btn-act edit" onclick="keepSheetRow(${index})">ใช้ข้อมูล Sheets</button>
+    </div>`).join('')}
+  </section>`;
+}
+
 function renderList() {
   const el = document.getElementById('listContent');
   if (!el) return;
@@ -2823,7 +2874,7 @@ function renderList() {
     (groups[p] = groups[p] || []).push(r);
   });
 
-  let html = delAllBtn;
+  let html = renderPendingConflicts() + delAllBtn;
   Object.keys(groups).sort().reverse().forEach(p => {
     const recs = groups[p].sort((a,b) => b.date.localeCompare(a.date));  // ภายในรอบ ใหม่→เก่า
     const periodTotal = recs.reduce((s,r)=>s+calcOT(r).total, 0);

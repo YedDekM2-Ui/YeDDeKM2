@@ -2241,7 +2241,7 @@ body:has(#clockPicker[open]){overflow:hidden}
 
   <!-- PAGE: MONTHLY -->
   <div id="page-monthly" class="page"><div class="subnav"><button class="picked" aria-current="page" onclick="APP.tab('monthly')">รายเดือน</button><button class="" onclick="APP.tab('dashboard')">ภาพรวม</button></div>
-    <div class="section-head">สรุปรายเดือน<button type="button" id="openReport" class="report-btn" onclick="openStatement()" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 8h.1"/></svg>สรุปส่งหัวหน้า</button></div>
+    <div class="section-head">สรุปรายเดือน<button type="button" id="openReport" class="report-btn" onclick="openStatement()" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 8h.1"/></svg>สรุป</button></div>
     <div id="monthlyClock" class="monthly-clock"></div>
     <div class="period-label">เลือกปี, เดือน</div>
     <div class="ym-row">
@@ -3703,59 +3703,115 @@ function clearStatement() {
 function openStatement() {
   if(!reportData)return;
   paintStatement();
-  document.getElementById('reportView').showModal();
+  const dialog=document.getElementById('reportView');
+  dialog.showModal();
+  if(document.fonts)Promise.all([400,500,600,700].map(w=>document.fonts.load(w+' 20px "Noto Sans Thai"',periodLabel(reportData.period)))).then(()=>{
+    if(dialog.open)paintStatement();
+  }).catch(()=>{});
+}
+function reportBaht(n) {
+  return '฿'+Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 function paintStatement() {
   const d=reportData;
   if(!d)return;
   const canvas=document.createElement('canvas');
-  const height=720+(d.alert?38:0);
-  canvas.width=420*3;canvas.height=height*3;
-  const ctx=canvas.getContext('2d');
-  ctx.scale(3,3);
-  const ink='#102732', muted='#4b6070',green='#096f64';
-  const box=(y,h,color)=>{ctx.fillStyle=color;ctx.fillRect(0,y,420,h)};
-  const text=(v,x,y,size=15,weight=600,color=ink,right=false,max=370)=>{
-    ctx.font=weight+' '+size+'px "Noto Sans Thai", sans-serif';
-    ctx.textAlign='left';ctx.direction='ltr';if(right&&ctx.measureText)x-=Math.min(max,ctx.measureText(String(v)).width);ctx.fillStyle=color;
-    ctx.fillText(String(v),x,y,max);
-  };
-  const amount=num=>Number(num).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const row=(label,value,y,emphasis=false)=>{
-    text(label,22,y,15,emphasis?750:500,ink,false,205);
-    text(amount(value),398,y,16,700,emphasis?green:ink,true,164);
-  };
-  box(0,height,'white');box(0,110,ink);
-  text('TimeTrack PRO',22,29,13,700,'#c2f57b');
-  text('สรุปประจำเดือน',22,65,23,700,'white');
-  text(periodLabel(d.period),398,65,21,700,'white',true,165);
-  text('รอบทำงาน 26 '+periodLabel(periodAdd(d.period,-1))+' – 25 '+periodLabel(d.period),22,93,14,500,'#dce8ef');
-  text('ทำงาน '+d.days+' วัน',22,141,18,700);
-  text('OT รวม '+d.totalOTHours.toFixed(2)+' ชม.',398,141,17,700,green,true,216);
-  text('ปกติ '+d.normalDays+' วัน   ·   วันหยุด '+d.wedDays+' วัน   ·   นักขัตฤกษ์ '+d.holDays+' วัน',22,167,14,500,muted);
-  box(184,32,'#f0f4f6');
-  text('รายการ',22,206,13,600,muted);text('ชั่วโมง',234,206,13,600,muted,true);text('จำนวนเงิน (บาท)',398,206,13,600,muted,true);
-  d.bands.forEach(([name,hrs,money],i)=>{
-    const y=242+i*32;
-    text(name,22,y);
-    if(i===3) text("(aiya)",86,y,13,400,"#788995",false,75);
-    text(hrs.toFixed(2),234,y,15,500,muted,true);
-    text(amount(money),398,y,15,650,ink,true,146);
+  canvas.width=1260;canvas.height=1680;
+  const c=canvas.getContext('2d');
+  c.scale(1260/864,1260/864);
+  const ink='#24231e',blue='#324961',red='#973c34';
+  function text(value,x,y,size=21,align='left',width=710,weight=400,color=ink){
+    c.font=weight+' '+size+'px "Noto Sans Thai", Tahoma, sans-serif';
+    c.textAlign=align;c.fillStyle=color;c.fillText(String(value),x,y,width);
+  }
+  const amount=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function line(x,y,u,v){
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+  }
+  function circle(x,y,r){
+    c.beginPath();c.arc(x,y,r,0,2*Math.PI);
+  }
+  let seed=42;
+  const random=()=> (seed=seed*16807%2147483647)/2147483647;
+  const paper=c.createRadialGradient(432,560,180,432,560,715);
+  paper.addColorStop(0,'#fffbec');paper.addColorStop(.8,'#faf3de');paper.addColorStop(1,'#e9daba');
+  c.fillStyle=paper;c.fillRect(0,0,864,1152);
+  c.fillStyle='#6748110d';
+  for(let i=0;i<46000;i++)c.fillRect(random()*864,random()*1152,1.4,1.3);
+  for(const x of [26,838]){
+    c.strokeStyle='#948c78';c.setLineDash([7,6]);
+    line(x===26?51:813,0,x===26?51:813,1152);c.setLineDash([]);
+    for(let y=30;y<1152;y+=52){
+      circle(x,y,10);c.fillStyle='#dad8d2';c.fill();c.stroke();
+      c.strokeStyle='#ffffffaa';c.beginPath();c.arc(x,y,10,0,Math.PI);c.stroke();c.strokeStyle='#948c78';
+    }
+  }
+  c.translate(0,-108);
+  const month=periodLabel(d.period), now=new Date();
+  const date=now.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
+  const slip='TTP-'+(+d.period.slice(0,4)+543)+d.period.slice(-2);
+  text('ใบสำคัญสรุปรายได้และเงินค่าล่วงเวลาประจำเดือน',432,246,29,'center',700,600);
+  text('OFFICIAL OVERTIME & PAYSLIP RECEIPT',432,276,21,'center');
+  c.strokeStyle=blue;c.lineWidth=3;c.strokeRect(80,296,318,66);
+  text('สรุปประจำเดือน '+month,239,324,23,'center',306,700,blue);
+  text('(รอบทำงาน 26 '+periodLabel(periodAdd(d.period,-1))+' – 25 '+month+')',239,350,17,'center',306);
+  text('เลขที่ / SLIP NO. '+slip,784,323,20,'right',371);
+  text('วันที่ / DATE: '+date+' น.',784,351,20,'right',371);
+  c.strokeStyle='#676c60';text('เดือนหน้า '+periodLabel(periodAdd(d.period,1)),432,389,19,'center',700,500,blue);
+  c.translate(0,30);
+  c.lineWidth=1.5;c.strokeRect(80,375,704,65);
+  text('เวลาทำงานรวม: '+d.days+' วัน (ปกติ '+d.normalDays+' วัน · วันหยุด '+d.wedDays+' วัน · นักขัตฤกษ์ '+d.holDays+' วัน)',92,401,20,'left',680);
+  text('OT รวม: '+d.totalOTHours.toFixed(2)+' ชม.',92,428,20);
+  const rows=[
+    ...d.bands.map(([name,h,v],i)=>[i===3?name+' (aiya)':'ค่าล่วงเวลา '+name,h.toFixed(2),v]),
+    ['รวม OT และงานเหมา','–',d.totalOT],
+    ['ค่าเดินทางทั้งหมด','×'+(d.trips||0),d.totalTrAll],
+    ['เงินเดือนประจำเดือน','–',d.SALARY],
+    ['เบี้ยขยัน (Incentive)','–',d.ALLOWANCE],
+    ['รายได้ก่อนหัก (Total Gross)','–',d.totalIncome],
+    ['หักประกันสังคม','–',-d.SOCIAL_SEC],
+    ['รายได้สุทธิ (Net Income)','–',d.netAfterSoc]
+  ];
+  c.fillStyle='#526a601a';c.fillRect(80,458,704,51);c.fillRect(80,899,704,39);
+  c.strokeRect(80,453,704,490);
+  for(const x of [138,432,608])line(x,458,x,938);
+  line(80,458,784,458);
+  for(let i=0;i<=rows.length;i++){
+    c.lineWidth=i===0||i===rows.length?1.5:.8;line(80,509+i*39,784,509+i*39);
+  }
+  [['ลำดับ','NO.',109],['รายการ','PARTICULARS',285],['จำนวน / ชั่วโมง','QTY / HRS',520],['จำนวนเงิน','AMOUNT THB',696]].forEach(([th,en,x])=>{
+    text(th,x,482,19,'center',x===109?49:166,500);text('('+en+')',x,501,14,'center');
   });
-  box(354,1,'#dee6eb');
-  row('รวม OT และงานเหมา',d.totalOT,381);
-  row('ค่าเดินทางทั้งหมด',d.totalTrAll,413);
-  if(d.trips) text("x"+d.trips,234,413,13,400,"#788995",true,60);
-  box(428,50,'#e7f6ef');
-  row('รวม OT และค่าเดินทาง',d.totalOT+d.totalTrAll,459,true);
-  row('เงินเดือน',d.SALARY,506);
-  row('เบี้ยขยัน',d.ALLOWANCE,536);
-  row('รายได้ก่อนหัก',d.totalIncome,566);
-  row('หักประกันสังคม',d.SOCIAL_SEC,596);
-  row('รายได้สุทธิ',d.netAfterSoc,626,true);
-  text('งวดแรก '+amount(d.FIRST_PMT)+'   ·   งวดสอง '+amount(d.secondPmt)+' บาท',22,657,14,600);
-  if(d.alert)text(d.alert,22,height-51,13,650,'#9b440c');
-  text('ข้อมูล ณ '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hourCycle:'h23',hour:'2-digit',minute:'2-digit'})+' น.',22,height-19,12,500,muted);
+  rows.forEach(([label,q,v],i)=>{
+    const y=536+i*39;
+    text((i+1)+'.',109,y,20,'center');text(label,148,y,20,'left',275);
+    text(q,520,y,21,'center',154);text(amount(v),772,y,21,'right',154,i===8||i===10?700:400,v<0?red:ink);
+  });
+  text('กำหนดจ่ายเงิน / PAYMENT SCHEDULE',80,984,20,'left',374,600);
+  text('งวดแรก: '+amount(d.FIRST_PMT)+' บาท',80,1020);
+  text('งวดสอง: '+amount(d.secondPmt)+' บาท',80,1060,25,'left',374,700);
+  line(80,1070,363,1070);line(80,1074,363,1074);
+  text('รวม OT และค่าเดินทาง '+amount(d.totalOT+d.totalTrAll)+' บาท',80,1105,17,'left',395);
+  if(d.alert)text(d.alert,80,1142,18,'left',700,600,red);
+  // Postal cancellation with a light, uneven ink impression.
+  c.save();c.translate(595,1018);c.rotate(-.16);c.globalAlpha=.64;
+  c.strokeStyle='#324c7b';
+  for(const r of [81,76,58]){
+    c.lineWidth=r===81?3:1.6;circle(0,0,r);c.stroke();
+  }
+  for(let i=-2;i<=2;i++){
+    const y=i*11;c.beginPath();c.moveTo(85,y);
+    c.bezierCurveTo(116,y-17,135,y+18,179,y);c.stroke();
+  }
+  text('แผนกการเงิน',0,-26,17,'center',104,600,'#324c7b');
+  text('FINANCE DEPT.',0,39,13,'center',95,600,'#324c7b');
+  c.strokeStyle=red;c.strokeRect(-75,-17,150,34);
+  text('TIMETRACK PRO',0,7,19,'center',144,700,red);
+  c.fillStyle='#fff9e8';
+  for(let i=0;i<2800;i++)c.fillRect(random()*266-84,random()*166-83,random()*2,1);
+  c.restore();
+  text('ลงชื่อ',543,1130,18);line(597,1131,784,1131);
+  text('ผู้จัดทำ / ผู้ตรวจสอบ',690,1158,16,'center');
   const image=document.getElementById('statement'),link=document.getElementById('saveReport');
   image.src=canvas.toDataURL('image/png');
   image.alt='รอบ '+periodLabel(d.period)+' รวม OT และค่าเดินทาง '+amount(d.totalOT+d.totalTrAll)+' บาท'+' รายได้สุทธิ '+amount(d.netAfterSoc)+' บาท'+' '+d.alert;
@@ -3879,7 +3935,7 @@ function renderMonthly() {
   // ประกอบ label ของ Custom: แสดง "ชื่อ ชั่วโมง×จำนวนครั้ง" ต่อสถานที่
   // เช่น "Aiya 20.0ชม.×2", "Garrison 8.5ชม.×1"
   const customLabel = Object.keys(customNotes).length === 0 ? 'Custom'
-    : Object.entries(customNotes).map(([n,info]) => `${n} ${info.hours.toFixed(1)}ชม.×${info.count}`).join(', ');
+    : Object.entries(customNotes).map(([n,info]) => `${n} ${info.hours.toFixed(2)}ชม.×${info.count}`).join(', ');
 
   const maxOTVal=Math.max(tot100,tot150,tot200,totCustom,1);
   const otItems=[
@@ -3889,35 +3945,35 @@ function renderMonthly() {
     {label:customLabel,val:totCustom,cls:'ccustom',hrs:totCustomHr>0?totCustomHr.toFixed(2)+' ชม.':''},
   ].filter(x=>x.val>0);
   const otRingMap={c100:'var(--ring-1)',c150:'var(--ring-2)',c200:'var(--ring-3)',ccustom:'var(--ring-4)'};
-  const otSegs=otItems.map(ot=>({name:ot.label,val:ot.val,ring:otRingMap[ot.cls],right:`${ot.hrs?`<span class="leg-hr">${ot.hrs}</span> · `:''}<span class="leg-money">${fmtBaht(ot.val)}</span>`}));
+  const otSegs=otItems.map(ot=>({name:ot.label,val:ot.val,ring:otRingMap[ot.cls],right:`${ot.hrs?`<span class="leg-hr">${ot.hrs}</span> · `:''}<span class="leg-money">${reportBaht(ot.val)}</span>`}));
 
   contEl.innerHTML = `
     <div class="sum-grid">
       <div class="sum-tile accent full">
         <span class="gl-hero-ico">${GL_ICONS.wallet}</span>
         <div class="st-label">รวมรายได้ทั้งหมด (ก่อนหัก ปกส.)</div>
-        <div class="st-val xl">${fmtBaht(totalIncome)}</div>
+        <div class="st-val xl">${reportBaht(totalIncome)}</div>
         <div style="color:rgba(255,255,255,.6);font-size:10.5px;margin-top:4px;">${recs.length} วันทำงาน · OT รวม ${totalOTHours.toFixed(2)} ชม</div>
       </div>
       <div class="sum-tile">
         <span class="st-ico">${GL_ICONS.clock}</span>
         <div class="st-label">OT รวม</div>
-        <div class="st-val">${fmtBaht(totalOT)}</div>
+        <div class="st-val">${reportBaht(totalOT)}</div>
       </div>
       <div class="sum-tile">
         <span class="st-ico">${GL_ICONS.van}</span>
         <div class="st-label">ค่าเดินทางรวม</div>
-        <div class="st-val">${fmtBaht(totalTrAll)}</div>
+        <div class="st-val">${reportBaht(totalTrAll)}</div>
       </div>
       <div class="sum-tile">
         <span class="st-ico">${GL_ICONS.trend}</span>
         <div class="st-label">รายได้สุทธิ</div>
-        <div class="st-val">${fmtBaht(netAfterSoc)}</div>
+        <div class="st-val">${reportBaht(netAfterSoc)}</div>
       </div>
       <div class="sum-tile">
         <span class="st-ico">${GL_ICONS.wallet}</span>
         <div class="st-label">งวดสอง</div>
-        <div class="st-val" style="color:var(--accent)">${fmtBaht(secondPmt)}</div>
+        <div class="st-val" style="color:var(--accent)">${reportBaht(secondPmt)}</div>
       </div>
     </div>
 
@@ -3938,17 +3994,17 @@ function renderMonthly() {
     <div class="sec-title">รายละเอียดรายได้</div>
     <div class="card">
       <table class="pay-table">
-        <tr><td>เงินเดือน</td><td class="plus">${fmtBaht(SALARY)}</td></tr>
-        <tr><td>เบี้ยขยัน</td><td class="plus">${fmtBaht(ALLOWANCE)}</td></tr>
-        ${tot100>0?`<tr><td style="font-size:12px">OT${+C2.OT100_RATE||100}×${hr100.toFixed(2)}ชม.</td><td class="plus">${fmtBaht(tot100)}</td></tr>`:''}
-        ${tot150>0?`<tr><td style="font-size:12px">OT${+C2.OT150_RATE||150}×${hr150.toFixed(2)}ชม.</td><td class="plus">${fmtBaht(tot150)}</td></tr>`:''}
-        ${tot200>0?`<tr><td style="font-size:12px">OT${+C2.OT200_RATE||200}×${hr200.toFixed(2)}ชม.</td><td class="plus">${fmtBaht(tot200)}</td></tr>`:''}
-        ${totCustom>0?`<tr><td style="font-size:12px">OT Custom</td><td class="plus">${fmtBaht(totCustom)}</td></tr>`:''}
-        ${totTrans>0?`<tr><td style="font-size:12px">ค่าเดินทางก่อน-หลังเวลา : ${TRANSPORT_RATE}×${transCnt} รอบ</td><td class="plus">${fmtBaht(totTrans)}</td></tr>`:''}
-        ${totSpecial>0?`<tr><td style="font-size:12px">ค่าเดินทางพิเศษ : ${specialCnt} รอบ</td><td class="plus">${fmtBaht(totSpecial)}</td></tr>`:''}
-        <tr class="hi"><td>รวมทั้งหมด</td><td>${fmtBaht(totalIncome)}</td></tr>
-        <tr><td>หัก ปกส.</td><td class="minus">-${fmtBaht(SOCIAL_SEC)}</td></tr>
-        <tr class="hi"><td>คงเหลือหลังหัก</td><td>${fmtBaht(netAfterSoc)}</td></tr>
+        <tr><td>เงินเดือน</td><td class="plus">${reportBaht(SALARY)}</td></tr>
+        <tr><td>เบี้ยขยัน</td><td class="plus">${reportBaht(ALLOWANCE)}</td></tr>
+        ${tot100>0?`<tr><td style="font-size:12px">OT${+C2.OT100_RATE||100}×${hr100.toFixed(2)}ชม.</td><td class="plus">${reportBaht(tot100)}</td></tr>`:''}
+        ${tot150>0?`<tr><td style="font-size:12px">OT${+C2.OT150_RATE||150}×${hr150.toFixed(2)}ชม.</td><td class="plus">${reportBaht(tot150)}</td></tr>`:''}
+        ${tot200>0?`<tr><td style="font-size:12px">OT${+C2.OT200_RATE||200}×${hr200.toFixed(2)}ชม.</td><td class="plus">${reportBaht(tot200)}</td></tr>`:''}
+        ${totCustom>0?`<tr><td style="font-size:12px">OT Custom</td><td class="plus">${reportBaht(totCustom)}</td></tr>`:''}
+        ${totTrans>0?`<tr><td style="font-size:12px">ค่าเดินทางก่อน-หลังเวลา : ${TRANSPORT_RATE}×${transCnt} รอบ</td><td class="plus">${reportBaht(totTrans)}</td></tr>`:''}
+        ${totSpecial>0?`<tr><td style="font-size:12px">ค่าเดินทางพิเศษ : ${specialCnt} รอบ</td><td class="plus">${reportBaht(totSpecial)}</td></tr>`:''}
+        <tr class="hi"><td>รวมทั้งหมด</td><td>${reportBaht(totalIncome)}</td></tr>
+        <tr><td>หัก ปกส.</td><td class="minus">-${reportBaht(SOCIAL_SEC)}</td></tr>
+        <tr class="hi"><td>คงเหลือหลังหัก</td><td>${reportBaht(netAfterSoc)}</td></tr>
       </table>
     </div>
 
@@ -3957,12 +4013,12 @@ function renderMonthly() {
       <div class="sum-tile">
         <span class="st-ico">${GL_ICONS.cal}</span>
         <div class="st-label">งวดแรก</div>
-        <div class="st-val">${fmtBaht(FIRST_PMT)}</div>
+        <div class="st-val">${reportBaht(FIRST_PMT)}</div>
       </div>
       <div class="sum-tile" style="border-color:var(--accent-2);">
         <span class="st-ico">${GL_ICONS.wallet}</span>
         <div class="st-label">งวดสอง</div>
-        <div class="st-val" style="color:var(--accent)">${fmtBaht(secondPmt)}</div>
+        <div class="st-val" style="color:var(--accent)">${reportBaht(secondPmt)}</div>
         <div class="st-note">คงเหลือ - งวดแรก</div>
       </div>
     </div>`;

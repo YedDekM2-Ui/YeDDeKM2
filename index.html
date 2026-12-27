@@ -1369,7 +1369,7 @@ input:focus:not(:focus-visible) { outline: none; }
   border:none; border-radius:var(--r-sm); background:var(--accent-soft); color:var(--accent-ink); }
 .rt-btn.rt-save { background:var(--accent); color:#fff; }
 .rt-btn:disabled { opacity:.6; }
-.rt-base { display:grid; grid-template-columns:1fr auto 1fr auto; gap:6px 10px; font-size:11px; color:var(--n400);
+.rt-base { display:grid; grid-template-columns:1fr auto; gap:6px 10px; font-size:11px; color:var(--n400);
   padding-top:10px; border-top:1px solid var(--n100); }
 .rt-base b { font-size:12px; color:var(--n800); text-align:right; }
 /* TimeTrack Pro • shift workspace */
@@ -1999,6 +1999,14 @@ body:has(#clockPicker[open]){overflow:hidden}
 #clockPicker #clockOK{background:#315f7e;color:white;flex:1.4}
 @media(max-height:490px){.wheel{height:144px;padding:48px 0}.wheelNames{margin-top:4px}#clockPicker{padding-block:10px}#wheelHelp{margin:4px 0}}
 </style>
+<style>
+#app tr.deduction td,#app .rate-ded{background:#fce7e6;color:#952f2b;font-weight:600}
+#app tr.deduction td:first-child{border-radius:8px 0 0 8px}
+#app tr.deduction td:last-child{border-radius:0 8px 8px 0;white-space:nowrap}
+#app .rate-ded{display:flex;justify-content:space-between;gap:8px;margin:4px 0;padding:8px 10px;border-radius:8px;font-size:12px}
+#app .fund-year{display:flex;justify-content:space-between;gap:6px;font-size:13px;margin-top:10px;padding-top:8px;border-top:1px solid var(--n100)}
+#app .fund-card .ss2-top{flex-wrap:wrap;gap:8px}
+</style>
 </head>
 <body>
 
@@ -2332,7 +2340,7 @@ const CONFIG = {
 
 const DEFAULT_CFG = {
   SALARY: 17000, ALLOWANCE: 2000, SOCIAL_SEC: 850,
-  TRANSPORT: 200, FIRST_PAYMENT: 16150,
+  TRANSPORT: 200, FIRST_PAYMENT: 16150, FUND_BASE: 28000, FUND_RATE: 0.25,
   OT100_RATE: 100, OT150_RATE: 150, OT200_RATE: 200,
   OT100_START: 18
 };
@@ -2576,7 +2584,7 @@ function periodAdd(p, n) {
   return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
 }
 function cfgAt(period) {
-  const C = STATE.config || DEFAULT_CFG, out = { ...C };
+  const C = STATE.config || DEFAULT_CFG, out = { ...DEFAULT_CFG, ...C };
   (C.rateSched || []).filter(s => s.from <= period)
     .sort((a, b) => a.from.localeCompare(b.from))
     .forEach(s => { out[s.key] = +s.value; });
@@ -2934,6 +2942,7 @@ const APP = {
     this.updatePreview();
     renderHolidayChips(); renderConfigCard();
     renderList(); renderDaily(); renderMonthly();
+    if (STATE.currentPage === 'dashboard') renderDashboard();
     // อัพเดต sync bar ทุกครั้งหลัง sync
     this._updateLastSyncBar();
   },
@@ -3315,7 +3324,7 @@ function otRules(C) {
 }
 // [คีย์, ชื่อ, ค่าต่ำสุด, ค่าสูงสุด] — เบี้ยขยัน/ปกส. ตั้งเป็น 0 ได้ · หลังบ้านเช็คซ้ำด้วยเกณฑ์เดียวกัน (RATE_LIMITS ใน Code.gs)
 const RATE_FIELDS = [['OT100_RATE','OT ×1.0',1,10000], ['OT150_RATE','OT ×1.5',1,10000], ['OT200_RATE','OT ×2.0',1,10000], ['TRANSPORT','ค่าเดินทาง',1,10000],
-  ['SALARY','เงินเดือน',1,1000000], ['ALLOWANCE','เบี้ยขยัน',0,1000000], ['SOCIAL_SEC','ปกส.',0,100000], ['FIRST_PAYMENT','งวดแรก',1,1000000]];
+  ['SALARY','เงินเดือน',1,1000000], ['ALLOWANCE','เบี้ยขยัน',0,1000000], ['SOCIAL_SEC','ปกส.',0,100000], ['FUND_BASE','ฐานกองทุน (บาท)',0,1000000], ['FUND_RATE','กองทุนลูกจ้าง (%)',0,100], ['FIRST_PAYMENT','งวดแรก',1,1000000]];
 // รอบจ่ายที่กำลังวิ่งอยู่ (วันที่ตามเครื่อง ไม่ใช้ todayStr ที่เป็น UTC) · แก้เรท = มีผลรอบถัดไปเท่านั้น
 function curPeriod_() { const d = new Date(); return getPeriod(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`); }
 function periodStartTxt_(p) {   // รอบ "ม.ค. 2570" เริ่มงานวันที่ 26 ธ.ค. 2569
@@ -3336,11 +3345,12 @@ function renderConfigCard() {
       ${rows.map(r => `<tr><td class="rt-time">${r.label}</td>${cell(r.tn, r.normal)}${cell(r.th, r.holiday)}</tr>`).join('')}
     </table>`;
   // เรทที่ตั้งไว้ล่วงหน้า ยังไม่ถึงรอบ — โชว์ให้เห็นเสมอ กันลืม
+  const rateText=(k,v)=>k==='FUND_RATE'?Number(v)+'%':reportBaht(v,false);
   const pend = RATE_FIELDS.filter(([k]) => +N[k] !== +C[k]);
   const pendBox = pend.length ? `
     <div class="rt-pend">
       <div class="rt-title">รอมีผล รอบ ${periodLabel(next)} (งานตั้งแต่ ${periodStartTxt_(next)})</div>
-      ${pend.map(([k, n]) => `<div class="rt-pl"><span>${n}</span><b>${fmtBaht(C[k])} → ${fmtBaht(N[k])}</b></div>`).join('')}
+      ${pend.map(([k, n]) => `<div class="rt-pl"><span>${n}</span><b>${rateText(k,C[k])} → ${rateText(k,N[k])}</b></div>`).join('')}
       ${STATE.rateEdit ? '' : `<button class="rt-btn" id="rtCancel" onclick="rateCancel()">ยกเลิกเรทที่รอมีผล</button>`}
     </div>` : '';
   const editing = !!STATE.rateEdit;
@@ -3351,13 +3361,15 @@ function renderConfigCard() {
     <div class="rt-base">
       <span>เงินเดือน</span><b>${fmtBaht(C.SALARY)}</b>
       <span>เบี้ยขยัน</span><b>${fmtBaht(C.ALLOWANCE)}</b>
-      <span>ปกส.</span><b>${fmtBaht(C.SOCIAL_SEC)}</b>
+
       <span>งวดแรก</span><b>${fmtBaht(C.FIRST_PAYMENT)}</b>
     </div>
+    <div class="deduction rate-ded"><span>ปกส.</span><b>${reportBaht(C.SOCIAL_SEC,false)}</b></div>
+    <div class="deduction rate-ded"><span>กองทุนลูกจ้าง · ${reportBaht(C.FUND_BASE,false)} × ${Number(C.FUND_RATE)}%</span><b>${reportBaht(fundForPeriod(cur,C).amount,false)}</b></div>
     ${pendBox}
     ${editing ? `
       <div class="rt-edit">
-        ${RATE_FIELDS.map(([k, n, lo, hi]) => `<label>${n}<input type="number" inputmode="decimal" min="${lo}" max="${hi}" id="rt_${k}" value="${+N[k]}"></label>`).join('')}
+        ${RATE_FIELDS.map(([k, n, lo, hi]) => `<label>${n}<input type="number" inputmode="decimal" min="${lo}" max="${hi}" step="${k==='FUND_RATE'?0.0001:0.01}" id="rt_${k}" value="${+N[k]}"></label>`).join('')}
       </div>
       <div class="rt-info">มีผลตั้งแต่รอบ <b>${periodLabel(next)}</b> (งานวันที่ ${periodStartTxt_(next)} เป็นต้นไป) · รอบ ${periodLabel(cur)} ที่กำลังทำอยู่และทุกเดือนก่อนหน้า ใช้เรทเดิม ไม่คิดใหม่</div>
       <div class="rt-btns">
@@ -3377,7 +3389,6 @@ async function rateSend_(body, btn, busy, idle, okMsg) {
     STATE.rateEdit = false;
     saveLocal();
     APP._afterSync();
-    if (STATE.currentPage === 'dashboard') renderDashboard();
     toast(okMsg, 'ok');
   } catch(e) {
     toast('บันทึกไม่ได้: ' + (e.message || 'เน็ตมีปัญหา'), 'err');
@@ -3388,7 +3399,8 @@ async function rateSave() {
   const rates = {}, N = cfgAt(periodAdd(curPeriod_(), 1));
   for (const [k, n, lo, hi] of RATE_FIELDS) {
     const raw = document.getElementById('rt_' + k).value, v = parseFloat(raw);
-    if (raw === '' || !(v >= lo && v <= hi)) { toast(n + ' ไม่ถูกต้อง', 'err'); return; }
+    const precision = k === 'FUND_BASE' ? 2 : k === 'FUND_RATE' ? 4 : null;
+    if (raw === '' || !(v >= lo && v <= hi) || (precision !== null && v !== Number(v.toFixed(precision)))) { toast(n + ' ไม่ถูกต้อง', 'err'); return; }
     if (v !== +N[k]) rates[k] = v;
   }
   if (!Object.keys(rates).length) { rateEdit(false); return; }
@@ -3712,6 +3724,48 @@ function openStatement() {
     if(dialog.open)paintStatement();
   }).catch(()=>{});
 }
+function fundForPeriod(period,config) {
+  const base=Number(config.FUND_BASE ?? 28000);
+  const rate=Number(config.FUND_RATE ?? 0.25);
+  const active=period>='2027-01';
+  const cents=active?Math.round(Math.round(base*100)*Math.round(rate*10000)/1000000):0;
+  return {active,base,rate,amount:cents/100};
+}
+function payDeductions(period,config,gross) {
+  const fund=fundForPeriod(period,config);
+  const SOCIAL_SEC=Number(config.SOCIAL_SEC ?? 850);
+  const FIRST_PMT=Number(config.FIRST_PAYMENT ?? 16150);
+  const netAfterSoc=(Math.round(gross*100)-Math.round(SOCIAL_SEC*100)-Math.round(fund.amount*100))/100;
+  return {fund,SOCIAL_SEC,FIRST_PMT,netAfterSoc,secondPmt:Math.round((netAfterSoc-FIRST_PMT)*100)/100};
+}
+function fundHistory(date) {
+  const current=date.slice(0,7), years={};
+  let count=0,cents=0;
+  for(let period='2027-01';period<=current;period=periodAdd(period,1)){
+    const year=Number(period.slice(0,4))+543;
+    const employee=Math.round(fundForPeriod(period,cfgAt(period)).amount*100);
+    const row=years[year]||(years[year]={count:0,combined:0});
+    row.count++;
+    row.combined=(Math.round(row.combined*100)+employee*2)/100;
+    cents+=employee;
+    count++;
+  }
+  return {count,total:cents/100,combined:cents*2/100,years};
+}
+function welfareFundCard(){
+  const date=todayStr(), current=date<'2027-01-01'?'2027-01':date.slice(0,7);
+  const {count,combined,years}=fundHistory(date);
+  const amount=reportBaht(fundForPeriod(current,cfgAt(current)).amount,false);
+  if(!count)years[2570]={count:0,combined:0};
+  return `<div class="dash-sec fund-card">
+    ${dashHead('ss','blue','กองทุนสงเคราะห์ลูกจ้าง')}
+    <div class="dash-inner">
+      <div class="ss2-top"><strong>สะสม ${count} งวด</strong><strong>${reportBaht(combined)}</strong></div>
+      <div class="d2-sub">ต่องวด · ลูกจ้าง ${amount} + นายจ้าง ${amount}</div>
+      ${Object.entries(years).reverse().map(([year,row])=>`<div class="fund-year"><span>ปี ${year} · ${row.count} งวด</span><b>${reportBaht(row.combined)}</b></div>`).join('')}
+    </div>
+  </div>`;
+}
 function reportTime(hours) {
   const minutes=Math.round(hours*60);
   return Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0');
@@ -3805,28 +3859,30 @@ function paintStatement() {
     .map(([job,info])=>'('+(job.toLowerCase()==='aiya'?'aiya':job)+'x'+info.count+')').join('');
   const rows=[
     ...d.bands.map(([name,h,v],i)=>[i===3?name+(jobs?' '+jobs:''):'ค่าล่วงเวลา '+name,reportTime(h),v]),
-    ['รวม OT และงานเหมา','–',d.totalOT],
     ['ค่าเดินทางทั้งหมด','×'+(d.trips||0),d.totalTrAll],
     ['เงินเดือนประจำเดือน','–',d.SALARY],
     ['เบี้ยขยัน (Incentive)','–',d.ALLOWANCE],
     ['รายได้ก่อนหัก (Total Gross)','–',d.totalIncome],
     ['หักประกันสังคม','–',-d.SOCIAL_SEC],
+    ...(d.fund.active?[['หักกองทุนสงเคราะห์ลูกจ้าง',d.fund.rate+'%',-d.fund.amount]]:[]),
     ['รายได้สุทธิ (Net Income)','–',d.netAfterSoc]
   ];
-  c.fillStyle='#526a601a';c.fillRect(80,458,704,51);c.fillRect(80,899,704,39);
+  const rowHeight=429/rows.length, last=rows.length-1;
+  c.fillStyle='#526a601a';c.fillRect(80,458,704,51);c.fillRect(80,938-rowHeight,704,rowHeight);
+  c.fillStyle='#bc33331c';c.fillRect(80,509+8*rowHeight,704,(last-8)*rowHeight);
   c.strokeRect(80,453,704,490);
   for(const x of [138,432,608])line(x,458,x,938);
   line(80,458,784,458);
   for(let i=0;i<=rows.length;i++){
-    c.lineWidth=i===0||i===rows.length?1.5:.8;line(80,509+i*39,784,509+i*39);
+    c.lineWidth=i===0||i===rows.length?1.5:.8;line(80,509+i*rowHeight,784,509+i*rowHeight);
   }
   [['ลำดับ','NO.',109],['รายการ','PARTICULARS',285],['จำนวน / ชม.:นาที','QTY / H:MM',520],['จำนวนเงิน','AMOUNT THB',696]].forEach(([th,en,x])=>{
     text(th,x,482,19,'center',x===109?49:166,500);text('('+en+')',x,501,14,'center');
   });
   rows.forEach(([label,q,v],i)=>{
-    const y=536+i*39;
+    const y=516.5+(i+.5)*rowHeight;
     text((i+1)+'.',109,y,20,'center');text(label,148,y,20,'left',275);
-    text(q,520,y,21,'center',154);text(amount(v,[4,5,8,10].includes(i)),772,y,21,'right',154,i===8||i===10?700:400,v<0?red:ink);
+    text(q,520,y,21,'center',154);text(amount(v||0,i===4||i===7||i===last),772,y,21,'right',154,i===7||i===last?700:400,v<0?red:ink);
   });
   text('กำหนดจ่ายเงิน / PAYMENT SCHEDULE',80,984,20,'left',374,600);
   text('งวดแรก: '+amount(d.FIRST_PMT)+' บาท',80,1020);
@@ -3980,13 +4036,12 @@ function renderMonthly() {
   const C = C2;
   // เบี้ยขยัน/ปกส. ตั้งเป็น 0 ได้ (|| จะเด้งกลับค่าเดิม) จึงใช้ ?? แทน
   const SALARY=+C.SALARY||17000, ALLOWANCE=+(C.ALLOWANCE ?? 2000);
-  const SOCIAL_SEC=+(C.SOCIAL_SEC ?? 850), FIRST_PMT=+C.FIRST_PAYMENT||16150;
+
   const totalOT=tot100+tot150+tot200+totCustom;
   const totalTrAll=totTrans+totSpecial;
   const grossSalary=SALARY+ALLOWANCE;
   const totalIncome=grossSalary+totalOT+totalTrAll;
-  const netAfterSoc=totalIncome-SOCIAL_SEC;
-  const secondPmt=netAfterSoc-FIRST_PMT;
+  const {fund,SOCIAL_SEC,FIRST_PMT,netAfterSoc,secondPmt}=payDeductions(STATE.selectedPeriod,C,totalIncome);
   const pending=recs.filter(r=>r._pending).length;
   const conflicts=pendingConflicts().filter(x=>getPeriod(x.date)===STATE.selectedPeriod).length;
   const notices=[];
@@ -3996,7 +4051,7 @@ function renderMonthly() {
   reportData={jobs:customNotes,period:STATE.selectedPeriod,days:recs.length,normalDays,wedDays,holDays,totalOTHours,
     bands:[['OT × 1.0',hr100,tot100],['OT × 1.5',hr150,tot150],['OT × 2.0',hr200,tot200],['งานเหมา',totCustomHr,totCustom]],
     trips:transCnt+specialCnt,
-    totalOT,totalTrAll,SALARY,ALLOWANCE,totalIncome,SOCIAL_SEC,netAfterSoc,FIRST_PMT,secondPmt,alert:notices.join(' · ')};
+    totalOT,totalTrAll,SALARY,ALLOWANCE,totalIncome,fund,SOCIAL_SEC,netAfterSoc,FIRST_PMT,secondPmt,alert:notices.join(' · ')};
   if(document.getElementById('reportView').open)paintStatement();
   // ประกอบ label ของ Custom: แสดง "ชื่อ ชั่วโมง×จำนวนครั้ง" ต่อสถานที่
   // เช่น "Aiya 20.0ชม.×2", "Garrison 8.5ชม.×1"
@@ -4069,7 +4124,8 @@ function renderMonthly() {
         ${totTrans>0?`<tr><td style="font-size:12px">ค่าเดินทางก่อน-หลังเวลา : ${TRANSPORT_RATE}×${transCnt} รอบ</td><td class="plus">${reportBaht(totTrans,false)}</td></tr>`:''}
         ${totSpecial>0?`<tr><td style="font-size:12px">ค่าเดินทางพิเศษ : ${specialCnt} รอบ</td><td class="plus">${reportBaht(totSpecial,false)}</td></tr>`:''}
         <tr class="hi"><td>รวมทั้งหมด</td><td>${reportBaht(totalIncome)}</td></tr>
-        <tr><td>หัก ปกส.</td><td class="minus">-${reportBaht(SOCIAL_SEC,false)}</td></tr>
+        <tr class="hi deduction"><td>หัก ปกส.</td><td>-${reportBaht(SOCIAL_SEC,false)}</td></tr>
+        ${fund.active?`<tr class="hi deduction"><td>หักกองทุนสงเคราะห์ลูกจ้าง (${fund.rate}%)</td><td>-${reportBaht(fund.amount,false)}</td></tr>`:''}
         <tr class="hi"><td>คงเหลือหลังหัก</td><td>${reportBaht(netAfterSoc)}</td></tr>
       </table>
     </div>
@@ -4375,8 +4431,8 @@ function dashAnalysisHTML(periodTotals, totalOTPaid, totalGross, labelFn) {
   else if (vsAvg <= -8) { hl = `⚠️ รอบล่าสุดต่ำกว่าค่าเฉลี่ย ${Math.abs(vsAvg).toFixed(0)}%`; mood = 'down'; }
   else { hl = `➡️ รายได้ทรงตัว ใกล้เคียงค่าเฉลี่ย`; mood = 'flat'; }
   const items = [
-    `<div class="an-item"><span class="an-i-ic up">▲</span><span class="an-i-tx">เดือนทำเงินดีสุด <b>${labelFn(best.period)}</b></span><span class="an-i-v">${fmtBaht(best.net)}</span></div>`,
-    `<div class="an-item"><span class="an-i-ic down">▼</span><span class="an-i-tx">เดือนน้อยสุด <b>${labelFn(worst.period)}</b></span><span class="an-i-v">${fmtBaht(worst.net)}</span></div>`,
+    `<div class="an-item"><span class="an-i-ic up">▲</span><span class="an-i-tx">เดือนทำเงินดีสุด <b>${labelFn(best.period)}</b></span><span class="an-i-v">${reportBaht(best.net)}</span></div>`,
+    `<div class="an-item"><span class="an-i-ic down">▼</span><span class="an-i-tx">เดือนน้อยสุด <b>${labelFn(worst.period)}</b></span><span class="an-i-v">${reportBaht(worst.net)}</span></div>`,
     `<div class="an-item"><span class="an-i-ic ot">⚡</span><span class="an-i-tx">OT คิดเป็นสัดส่วนรายได้</span><span class="an-i-v">${otPct.toFixed(0)}%</span></div>`,
     `<div class="an-item"><span class="an-i-ic pj">∑</span><span class="an-i-tx">คาดการณ์ทั้งปี (เฉลี่ย×12)</span><span class="an-i-v">${fmtBaht(projYear)}</span></div>`,
   ];
@@ -4407,7 +4463,7 @@ function dashMonthListHTML(pts) {
     return `<div class="dm-row" onclick="STATE.manualPeriod=STATE.selectedPeriod='${p.period}'; STATE.expandedYear=periodYear('${p.period}'); APP.tab('monthly');">
       <div class="dm-ic">${periodShortTH(p.period)}</div>
       <div class="dm-main"><div class="dm-nm">${p.days} วันทำงาน · OT ${p.otHr.toFixed(1)} ชม.</div></div>
-      <div class="dm-right"><div class="dm-net">${fmtBaht(p.net)}</div>${chg != null ? `<div class="dm-chg ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(chg).toFixed(0)}%</div>` : ''}</div>
+      <div class="dm-right"><div class="dm-net">${reportBaht(p.net)}</div>${chg != null ? `<div class="dm-chg ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(chg).toFixed(0)}%</div>` : ''}</div>
     </div>`;
   }).join('');
   return `<div class="dash-sec">${dashHead('days','green','รายเดือน')}<div class="dash-inner"><div class="dm-list">${rows}</div></div></div>`;
@@ -4454,7 +4510,7 @@ function d2TrendBars(pts) {
   pts.forEach((p, i) => {
     const x = padL + i * slot + (slot - bw) / 2, y = Y(p.net), h = base - y, r = Math.min(4, bw / 2, h);
     const cls = i === n - 1 ? 'last' : (i === iBest ? 'best' : '');
-    const tip = `<b>${periodLabel(p.period)}</b><br>สุทธิ ${fmtBaht(p.net)}<br>${p.days} วัน · OT ${p.otHr.toFixed(1)} ชม. · ${fmtBaht(p.ot)}`;
+    const tip = `<b>${periodLabel(p.period)}</b><br>สุทธิ ${reportBaht(p.net)}<br>${p.days} วัน · OT ${p.otHr.toFixed(1)} ชม. · ${fmtBaht(p.ot)}`;
     out += `<rect class="hit" x="${(padL + i * slot).toFixed(1)}" y="${padT - 14}" width="${slot.toFixed(1)}" height="${(base - padT + 14).toFixed(1)}" data-tip="${tip.replace(/"/g, '&quot;')}"/>`;
     out += `<path class="bar ${cls}" d="M${x.toFixed(1)} ${base} V${(y + r).toFixed(1)} Q${x.toFixed(1)} ${y.toFixed(1)} ${(x + r).toFixed(1)} ${y.toFixed(1)} H${(x + bw - r).toFixed(1)} Q${(x + bw).toFixed(1)} ${y.toFixed(1)} ${(x + bw).toFixed(1)} ${(y + r).toFixed(1)} V${base} Z" pointer-events="none"/>`;
     if (i === iBest || i === n - 1)
@@ -4554,6 +4610,7 @@ function renderDashboard() {
 
   if (!records.length) {
     el.innerHTML = '<div class="empty-state" style="padding:60px 20px;text-align:center;color:var(--n400);">ยังไม่มีข้อมูล<br><span style="font-size:12px;">กดบันทึกเพื่อเริ่มต้น</span></div>';
+    el.insertAdjacentHTML("beforeend",welfareFundCard());
     return;
   }
 
@@ -4615,9 +4672,11 @@ function renderDashboard() {
         <div style="text-align:center;color:var(--n400);font-size:11.5px;padding:6px 10px 2px;line-height:1.6;">
           ปีนี้ยังไม่มีบันทึกรายวัน — สถิติ OT/วันทำงาน จะคำนวณได้เมื่อมีข้อมูลรายวัน
         </div>`;
+      el.insertAdjacentHTML("beforeend",welfareFundCard());
       return;
     }
     el.innerHTML = yearBar + '<div class="empty-state" style="padding:50px 20px;text-align:center;color:var(--n400);">ไม่มีข้อมูลในปีที่เลือก</div>';
+    el.insertAdjacentHTML("beforeend",welfareFundCard());
     return;
   }
 
@@ -4632,7 +4691,7 @@ function renderDashboard() {
 
   // คำนวณยอดแต่ละรอบ (ใช้ logic เดียวกับ renderMonthly)
   // เงินเดือน/เบี้ยขยัน/ปกส. คิดตามเรทของแต่ละรอบ (cfgAt) แล้วรวม — ห้ามคูณเรทล่าสุดด้วยจำนวนรอบ
-  let sumSal = 0, sumAllow = 0, sumSoc = 0;
+  let sumSal = 0, sumAllow = 0, sumSoc = 0, sumFund = 0, fundMonths = 0;
 
   let totalGross = 0, totalNet = 0, totalOTPaid = 0, totalTransPaid = 0;
   let totalDays = 0, totalOTHours = 0, totalWorkHours = 0;
@@ -4669,10 +4728,13 @@ function renderDashboard() {
       }
     });
     const Cp = cfgAt(p);
-    const SALARY = +Cp.SALARY || 17000, ALLOW = +(Cp.ALLOWANCE ?? 2000), SOC = +(Cp.SOCIAL_SEC ?? 850);
-    sumSal += SALARY; sumAllow += ALLOW; sumSoc += SOC;
+    const SALARY = +Cp.SALARY || 17000, ALLOW = +(Cp.ALLOWANCE ?? 2000);
+    sumSal += SALARY; sumAllow += ALLOW;
     const gross = SALARY + ALLOW + ot + tr + sp;
-    const net = gross - SOC;
+    const {netAfterSoc:net,SOCIAL_SEC,fund}=payDeductions(p,Cp,gross);
+    sumSoc+=SOCIAL_SEC;
+    sumFund+=fund.amount;
+    if(fund.active)fundMonths++;
     totalGross += gross; totalNet += net;
     totalOTPaid += ot; totalTransPaid += (tr + sp);
     totalDays += recs.length; totalOTHours += otHr; totalWorkHours += workHr;
@@ -4764,9 +4826,10 @@ function renderDashboard() {
         <table class="sum-table">
           <tr><th>รายการ</th><th>จำนวนเงิน</th></tr>
           ${incRows}
-          <tr class="tot"><td>รวมทั้งหมด</td><td>${fmtBaht(totalGross)}</td></tr>
-          <tr class="neg"><td>หัก ปกส. (${np} รอบ)</td><td>-${fmtBaht(sumSoc)}</td></tr>
-          <tr class="tot"><td>คงเหลือสุทธิ</td><td>${fmtBaht(totalNet)}</td></tr>
+          <tr class="tot"><td>รวมทั้งหมด</td><td>${reportBaht(totalGross)}</td></tr>
+          <tr class="neg deduction"><td>หัก ปกส. (${np} รอบ)</td><td>-${reportBaht(sumSoc,false)}</td></tr>
+          ${fundMonths?`<tr class="neg deduction"><td>หักกองทุนสงเคราะห์ลูกจ้าง (${fundMonths} รอบ)</td><td>-${reportBaht(sumFund,false)}</td></tr>`:''}
+          <tr class="tot"><td>คงเหลือสุทธิ</td><td>${reportBaht(totalNet)}</td></tr>
         </table>
       </div>
     </div>`;
@@ -4780,9 +4843,9 @@ function renderDashboard() {
     <div class="card sum-tile accent full dash-hero" style="margin-bottom:14px">
       <span class="gl-hero-ico">${GL_ICONS.chart}</span>
       <div class="st-label">รายได้สุทธิสะสม${yf==='all'?'ทั้งหมด':' ปี '+(yf+543)}</div>
-      <div class="st-val xl">${fmtBaht(totalNet)}</div>
+      <div class="st-val xl">${reportBaht(totalNet)}</div>
       <div class="dash-hero-meta">
-        <span>หลังหัก ปกส. แล้ว</span>
+        <span>หลังหักรายการทั้งหมด</span>
         ${periodTotals.length >= 2 ? `<span class="dash-trend" style="background:#fff; color:${trendUp?'#047857':'#B91C1C'};"><span style="font-size:9px;">${trendArrow}</span> ${Math.abs(trendPct).toFixed(1)}% จากรอบก่อน</span>` : ''}
       </div>
       ${heroSpark(periodTotals.map(p => p.net))}
@@ -4821,11 +4884,12 @@ function renderDashboard() {
           <div><b>${fmtBaht(Math.round(avgOT))}</b><span>OT/รอบ</span></div>
           <div><b>${avgDays.toFixed(1)}</b><span>วันทำงาน/รอบ</span></div>
         </div>
-        <div class="d2-sub" style="margin:10px 0 0">ต่อชั่วโมง/นาที คิดจากเวลาเข้า–ออกจริงทุกวัน (รวมเงินเดือน+OT+ค่าเดินทาง หลังหัก ปกส.)</div>
+        <div class="d2-sub" style="margin:10px 0 0">ต่อชั่วโมง/นาที คิดจากเวลาเข้า–ออกจริงทุกวัน (รวมเงินเดือน+OT+ค่าเดินทาง หลังหักรายการทั้งหมด)</div>
       </div>
     </div>
 
     ${d2SocialSec()}
+    ${welfareFundCard()}
 
     <!-- OT แยกประเภท -->
     ${dTotOT > 0 ? `<div class="dash-sec">
@@ -4845,7 +4909,7 @@ function renderDashboard() {
     <div class="dash-sec">
       ${dashHead('pie','orange','เงินมาจากไหน')}
       <div class="dash-inner">
-        <div class="d2-sub">รวมก่อนหัก ปกส. ${fmtBaht(totalForDonut)}</div>
+        <div class="d2-sub">รวมก่อนหัก ${fmtBaht(totalForDonut)}</div>
         ${d2Stack([
           {name:'เงินเดือน+เบี้ยขยัน', val:baseAll, col:'var(--ring-1)'},
           {name:'OT', val:totalOTPaid, col:'var(--ring-2)'},

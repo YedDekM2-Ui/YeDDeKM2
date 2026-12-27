@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#F1F4F5">
 <title>TimeTrack Pro</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
 <style>
 /* ═══════════════════════════════════════════
    DESIGN TOKENS
@@ -3705,12 +3706,21 @@ function openStatement() {
   paintStatement();
   const dialog=document.getElementById('reportView');
   dialog.showModal();
-  if(document.fonts)Promise.all([400,500,600,700].map(w=>document.fonts.load(w+' 20px "Noto Sans Thai"',periodLabel(reportData.period)))).then(()=>{
+  if(document.fonts)Promise.allSettled([
+    ...[400,500,600,700].map(w=>document.fonts.load(w+' 20px "Noto Sans Thai"',periodLabel(reportData.period)))
+  ]).then(()=>{
     if(dialog.open)paintStatement();
   }).catch(()=>{});
 }
-function reportBaht(n) {
-  return '฿'+Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function reportTime(hours) {
+  const minutes=Math.round(hours*60);
+  return Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0');
+}
+function reportNumber(n,total=true) {
+  return Number(n).toLocaleString('th-TH',{minimumFractionDigits:total?2:0,maximumFractionDigits:2});
+}
+function reportBaht(n,total=true) {
+  return '฿'+reportNumber(n,total);
 }
 function paintStatement() {
   const d=reportData;
@@ -3719,12 +3729,21 @@ function paintStatement() {
   canvas.width=1260;canvas.height=1680;
   const c=canvas.getContext('2d');
   c.scale(1260/864,1260/864);
-  const ink='#24231e',blue='#324961',red='#973c34';
+  const ink='#1d1c19',blue='#324961',red='#973c34';
   function text(value,x,y,size=21,align='left',width=710,weight=400,color=ink){
     c.font=weight+' '+size+'px "Noto Sans Thai", Tahoma, sans-serif';
-    c.textAlign=align;c.fillStyle=color;c.fillText(String(value),x,y,width);
+    // Position shaped Thai runs explicitly, including mixed Thai/Latin text on iOS.
+    c.direction='ltr';c.textAlign='left';c.fillStyle=color;
+    const label=String(value), natural=c.measureText(label).width;
+    const fit=Math.min(1,width/Math.max(1,natural));
+    const offset=align==='center' ? 0.5 : align==='right' ? 1 : 0;
+    c.save();
+    c.translate(x-natural*fit*offset,y);
+    c.scale(fit,1);
+    c.fillText(label,0,0);
+    c.restore();
   }
-  const amount=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const amount=reportNumber;
   function line(x,y,u,v){
     c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
   }
@@ -3734,10 +3753,27 @@ function paintStatement() {
   let seed=42;
   const random=()=> (seed=seed*16807%2147483647)/2147483647;
   const paper=c.createRadialGradient(432,560,180,432,560,715);
-  paper.addColorStop(0,'#fffbec');paper.addColorStop(.8,'#faf3de');paper.addColorStop(1,'#e9daba');
+  paper.addColorStop(0,'#fffbec');paper.addColorStop(.8,'#faf4df');paper.addColorStop(1,'#ebdec0');
   c.fillStyle=paper;c.fillRect(0,0,864,1152);
   c.fillStyle='#6748110d';
   for(let i=0;i<46000;i++)c.fillRect(random()*864,random()*1152,1.4,1.3);
+  // Soft water marks confined to the blank top margin.
+  for(const [cx,cy,rx,ry] of [[176,-9,119,65],[289,-18,77,47],[541,-13,94,43],[762,-21,127,80]]){
+    const wash=c.createRadialGradient(cx,cy,0,cx,cy,rx);
+    wash.addColorStop(0,'#98602b0a');wash.addColorStop(.74,'#99652e05');wash.addColorStop(1,'#97612600');
+    c.fillStyle=wash;c.fillRect(cx-rx,0,rx*2,105);
+    for(let layer=0;layer<9;layer++){
+      c.beginPath();
+      for(let i=0;i<=160;i++){
+        const a=i*Math.PI/160;
+        const r=1+.09*Math.sin(7*a+cx)+.05*Math.sin(17*a)+.03*Math.cos(39*a)+.07*random()-layer*.017;
+        c.lineTo(cx+rx*r*Math.cos(a),cy+ry*r*Math.sin(a));
+      }
+      c.fillStyle='#84532201';c.fill();
+      c.lineWidth=.9+random()*2;c.strokeStyle='#95612a04';c.stroke();
+    }
+  }
+  c.lineWidth=1;
   for(const x of [26,838]){
     c.strokeStyle='#948c78';c.setLineDash([7,6]);
     line(x===26?51:813,0,x===26?51:813,1152);c.setLineDash([]);
@@ -3749,21 +3785,26 @@ function paintStatement() {
   c.translate(0,-108);
   const month=periodLabel(d.period), now=new Date();
   const date=now.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hourCycle:'h23',hour:'2-digit',minute:'2-digit'});
-  const slip='TTP-'+(+d.period.slice(0,4)+543)+d.period.slice(-2);
+  // December 2026 is receipt 023. Reprinting a period keeps its number.
+  const [year,monthIndex]=d.period.split('-').map(Number);
+  const serial=23+(year-2026)*12+monthIndex-12;
+  const slip=serial>0?'TTP00-'+String(serial).padStart(3,'0'):'TTP-'+(year+543)+d.period.slice(-2);
   text('ใบสำคัญสรุปรายได้และเงินค่าล่วงเวลาประจำเดือน',432,246,29,'center',700,600);
   text('OFFICIAL OVERTIME & PAYSLIP RECEIPT',432,276,21,'center');
-  c.strokeStyle=blue;c.lineWidth=3;c.strokeRect(80,296,318,66);
+  c.strokeStyle=blue;c.lineWidth=3;c.beginPath();c.roundRect(80,296,318,66,9);c.stroke();
   text('สรุปประจำเดือน '+month,239,324,23,'center',306,700,blue);
   text('(รอบทำงาน 26 '+periodLabel(periodAdd(d.period,-1))+' – 25 '+month+')',239,350,17,'center',306);
   text('เลขที่ / SLIP NO. '+slip,784,323,20,'right',371);
   text('วันที่ / DATE: '+date+' น.',784,351,20,'right',371);
-  c.strokeStyle='#676c60';text('เดือนหน้า '+periodLabel(periodAdd(d.period,1)),432,389,19,'center',700,500,blue);
+  c.strokeStyle='#676c60';
   c.translate(0,30);
   c.lineWidth=1.5;c.strokeRect(80,375,704,65);
   text('เวลาทำงานรวม: '+d.days+' วัน (ปกติ '+d.normalDays+' วัน · วันหยุด '+d.wedDays+' วัน · นักขัตฤกษ์ '+d.holDays+' วัน)',92,401,20,'left',680);
-  text('OT รวม: '+d.totalOTHours.toFixed(2)+' ชม.',92,428,20);
+  text('OT รวม: '+reportTime(d.totalOTHours)+' ชม.',92,428,20);
+  const jobs=Object.entries(d.jobs||{}).sort((a,b)=>b[1].count-a[1].count)
+    .map(([job,info])=>'('+(job.toLowerCase()==='aiya'?'aiya':job)+'x'+info.count+')').join('');
   const rows=[
-    ...d.bands.map(([name,h,v],i)=>[i===3?name+' (aiya)':'ค่าล่วงเวลา '+name,h.toFixed(2),v]),
+    ...d.bands.map(([name,h,v],i)=>[i===3?name+(jobs?' '+jobs:''):'ค่าล่วงเวลา '+name,reportTime(h),v]),
     ['รวม OT และงานเหมา','–',d.totalOT],
     ['ค่าเดินทางทั้งหมด','×'+(d.trips||0),d.totalTrAll],
     ['เงินเดือนประจำเดือน','–',d.SALARY],
@@ -3779,13 +3820,13 @@ function paintStatement() {
   for(let i=0;i<=rows.length;i++){
     c.lineWidth=i===0||i===rows.length?1.5:.8;line(80,509+i*39,784,509+i*39);
   }
-  [['ลำดับ','NO.',109],['รายการ','PARTICULARS',285],['จำนวน / ชั่วโมง','QTY / HRS',520],['จำนวนเงิน','AMOUNT THB',696]].forEach(([th,en,x])=>{
+  [['ลำดับ','NO.',109],['รายการ','PARTICULARS',285],['จำนวน / ชม.:นาที','QTY / H:MM',520],['จำนวนเงิน','AMOUNT THB',696]].forEach(([th,en,x])=>{
     text(th,x,482,19,'center',x===109?49:166,500);text('('+en+')',x,501,14,'center');
   });
   rows.forEach(([label,q,v],i)=>{
     const y=536+i*39;
     text((i+1)+'.',109,y,20,'center');text(label,148,y,20,'left',275);
-    text(q,520,y,21,'center',154);text(amount(v),772,y,21,'right',154,i===8||i===10?700:400,v<0?red:ink);
+    text(q,520,y,21,'center',154);text(amount(v,[4,5,8,10].includes(i)),772,y,21,'right',154,i===8||i===10?700:400,v<0?red:ink);
   });
   text('กำหนดจ่ายเงิน / PAYMENT SCHEDULE',80,984,20,'left',374,600);
   text('งวดแรก: '+amount(d.FIRST_PMT)+' บาท',80,1020);
@@ -3803,14 +3844,36 @@ function paintStatement() {
     const y=i*11;c.beginPath();c.moveTo(85,y);
     c.bezierCurveTo(116,y-17,135,y+18,179,y);c.stroke();
   }
-  text('แผนกการเงิน',0,-26,17,'center',104,600,'#324c7b');
-  text('FINANCE DEPT.',0,39,13,'center',95,600,'#324c7b');
   c.strokeStyle=red;c.strokeRect(-75,-17,150,34);
   text('TIMETRACK PRO',0,7,19,'center',144,700,red);
   c.fillStyle='#fff9e8';
   for(let i=0;i<2800;i++)c.fillRect(random()*266-84,random()*166-83,random()*2,1);
   c.restore();
   text('ลงชื่อ',543,1130,18);line(597,1131,784,1131);
+  // Connected Tanyapat signature, in receipt coordinates.
+  c.save();
+  c.translate(610,1127);c.rotate(-.065);
+  c.strokeStyle='#233e70';c.lineCap='round';c.lineJoin='round';
+  const pen=(weight,...curves)=>{
+    c.lineWidth=weight;c.beginPath();c.moveTo(...curves.shift());
+    for(const curve of curves)c.bezierCurveTo(...curve);
+    c.stroke();
+  };
+  pen(1.6,[-7,-23],[-22,-31,36,-40,54,-34]);
+  pen(2.7,[26,-38],[21,-30,4,2,10,4]);
+  pen(2.1,[38,-15],[31,-23,17,1,24,0],[30,0,36,-12,39,-16],
+    [27,6,40,2,48,-14],[51,-20,44,-6,43,-1],[48,-8,57,-19,59,-15],
+    [58,-10,49,4,60,-2],[65,-5,68,-15,70,-15],[56,9,72,-2,80,-14],
+    [74,-3,62,24,54,17],[49,10,79,-2,91,-15]);
+  pen(2.2,[96,-14],[91,-22,77,-3,82,0],[88,2,95,-12,98,-16],
+    [88,6,100,0,108,-15],[106,-10,99,7,95,15]);
+  pen(2,[104,-6],[122,-29,122,-9,111,-2],[106,1,105,-3,113,-3],
+    [120,-3,123,-13,130,-15],[136,-17,134,-12,132,-12],
+    [131,-20,117,-4,122,0],[128,2,135,-12,137,-16],
+    [126,7,141,-1,148,-12],[154,-20,157,-26,159,-28],
+    [149,-13,138,12,164,-4]);
+  pen(1.5,[138,-17],[147,-21,164,-20,172,-19]);
+  c.restore();
   text('ผู้จัดทำ / ผู้ตรวจสอบ',690,1158,16,'center');
   const image=document.getElementById('statement'),link=document.getElementById('saveReport');
   image.src=canvas.toDataURL('image/png');
@@ -3818,6 +3881,12 @@ function paintStatement() {
   link.href=image.src;link.download='TimeTrack-'+d.period+'-full.png';
 }
 
+function statementPeriod(periods,today,manual) {
+  if(manual)return manual;
+  const active=getPeriod(today);
+  const sorted=[...periods].sort().reverse();
+  return sorted.find(p=>p<active)||sorted[0]||active;
+}
 function renderMonthly() {
   const records = mergeAll();
   const ysEl = document.getElementById('yearSelect');
@@ -3836,11 +3905,7 @@ function renderMonthly() {
     if (y < minYear) minYear = y;
     if (y > maxYear) maxYear = y;
   });
-  // ปีที่เลือกอยู่ตอนนี้ (ถ้ายังไม่เคยเลือก ใช้ปีของ period ล่าสุดที่มีข้อมูล หรือปีปัจจุบัน)
-  if (!STATE.selectedPeriod) {
-    const sorted = [...periodSet].sort().reverse();
-    STATE.selectedPeriod = sorted[0] || makePeriod(nowYear, new Date().getMonth()+1);
-  }
+  STATE.selectedPeriod = statementPeriod(periodSet,todayStr(),STATE.manualPeriod);
   let selYear = periodYear(STATE.selectedPeriod);
   if (selYear < minYear) minYear = selYear;
   if (selYear > maxYear) maxYear = selYear;
@@ -3877,7 +3942,7 @@ function renderMonthly() {
   let tot100=0,tot150=0,tot200=0,totCustom=0,totTrans=0,totSpecial=0;
   let hr100=0,hr150=0,hr200=0,transCnt=0,specialCnt=0,totCustomHr=0;
   let normalDays=0,wedDays=0,holDays=0,totalOTHours=0;
-  const customNotes = {};  // นับจำนวนครั้งของแต่ละชื่อ note ในเดือนนี้
+  const customNotes = Object.create(null);  // นับจำนวนครั้งของแต่ละชื่อ note ในเดือนนี้
 
   recs.forEach(r => {
     const c = calcOT(r);
@@ -3893,7 +3958,8 @@ function renderMonthly() {
     totCustomHr += c.customHours;
     // นับวันที่มี Custom OT แยกตามชื่อหมายเหตุ
     if (c.custom > 0) {
-      const name = (r.note && r.note.trim()) ? r.note.trim() : 'Custom';
+      const note=String(r.note||'').trim()||'Custom';
+      const name=note.toLowerCase()==='aiya'?'Aiya':note;
       if (!customNotes[name]) customNotes[name] = { count:0, hours:0 };
       customNotes[name].count++;
       customNotes[name].hours += c.customHours;
@@ -3927,7 +3993,7 @@ function renderMonthly() {
   if(!STATE.syncOK)notices.push('ยังไม่ยืนยันการซิงค์');
   if(pending)notices.push('รวมรอซิงค์ '+pending+' วัน');
   if(conflicts)notices.push('ไม่นับวันซ้ำ '+conflicts+' รายการ');
-  reportData={period:STATE.selectedPeriod,days:recs.length,normalDays,wedDays,holDays,totalOTHours,
+  reportData={jobs:customNotes,period:STATE.selectedPeriod,days:recs.length,normalDays,wedDays,holDays,totalOTHours,
     bands:[['OT × 1.0',hr100,tot100],['OT × 1.5',hr150,tot150],['OT × 2.0',hr200,tot200],['งานเหมา',totCustomHr,totCustom]],
     trips:transCnt+specialCnt,
     totalOT,totalTrAll,SALARY,ALLOWANCE,totalIncome,SOCIAL_SEC,netAfterSoc,FIRST_PMT,secondPmt,alert:notices.join(' · ')};
@@ -3935,17 +4001,17 @@ function renderMonthly() {
   // ประกอบ label ของ Custom: แสดง "ชื่อ ชั่วโมง×จำนวนครั้ง" ต่อสถานที่
   // เช่น "Aiya 20.0ชม.×2", "Garrison 8.5ชม.×1"
   const customLabel = Object.keys(customNotes).length === 0 ? 'Custom'
-    : Object.entries(customNotes).map(([n,info]) => `${n} ${info.hours.toFixed(2)}ชม.×${info.count}`).join(', ');
+    : Object.entries(customNotes).map(([n,info]) => `${n} ${reportTime(info.hours)}ชม.×${info.count}`).join(', ');
 
   const maxOTVal=Math.max(tot100,tot150,tot200,totCustom,1);
   const otItems=[
-    {label:'OT×1.0',val:tot100,cls:'c100',hrs:hr100>0?hr100.toFixed(2)+' ชม.':''},
-    {label:'OT×1.5',val:tot150,cls:'c150',hrs:hr150>0?hr150.toFixed(2)+' ชม.':''},
-    {label:'OT×2.0',val:tot200,cls:'c200',hrs:hr200>0?hr200.toFixed(2)+' ชม.':''},
-    {label:customLabel,val:totCustom,cls:'ccustom',hrs:totCustomHr>0?totCustomHr.toFixed(2)+' ชม.':''},
+    {label:'OT×1.0',val:tot100,cls:'c100',hrs:hr100>0?reportTime(hr100)+' ชม.':''},
+    {label:'OT×1.5',val:tot150,cls:'c150',hrs:hr150>0?reportTime(hr150)+' ชม.':''},
+    {label:'OT×2.0',val:tot200,cls:'c200',hrs:hr200>0?reportTime(hr200)+' ชม.':''},
+    {label:customLabel,val:totCustom,cls:'ccustom',hrs:totCustomHr>0?reportTime(totCustomHr)+' ชม.':''},
   ].filter(x=>x.val>0);
   const otRingMap={c100:'var(--ring-1)',c150:'var(--ring-2)',c200:'var(--ring-3)',ccustom:'var(--ring-4)'};
-  const otSegs=otItems.map(ot=>({name:ot.label,val:ot.val,ring:otRingMap[ot.cls],right:`${ot.hrs?`<span class="leg-hr">${ot.hrs}</span> · `:''}<span class="leg-money">${reportBaht(ot.val)}</span>`}));
+  const otSegs=otItems.map(ot=>({name:ot.label,val:ot.val,ring:otRingMap[ot.cls],right:`${ot.hrs?`<span class="leg-hr">${ot.hrs}</span> · `:''}<span class="leg-money">${reportBaht(ot.val,false)}</span>`}));
 
   contEl.innerHTML = `
     <div class="sum-grid">
@@ -3953,7 +4019,7 @@ function renderMonthly() {
         <span class="gl-hero-ico">${GL_ICONS.wallet}</span>
         <div class="st-label">รวมรายได้ทั้งหมด (ก่อนหัก ปกส.)</div>
         <div class="st-val xl">${reportBaht(totalIncome)}</div>
-        <div style="color:rgba(255,255,255,.6);font-size:10.5px;margin-top:4px;">${recs.length} วันทำงาน · OT รวม ${totalOTHours.toFixed(2)} ชม</div>
+        <div style="color:rgba(255,255,255,.6);font-size:10.5px;margin-top:4px;">${recs.length} วันทำงาน · OT รวม ${reportTime(totalOTHours)} ชม</div>
       </div>
       <div class="sum-tile">
         <span class="st-ico">${GL_ICONS.clock}</span>
@@ -3980,7 +4046,7 @@ function renderMonthly() {
     ${otItems.length ? `
     <div class="sec-title">สัดส่วน OT</div>
     <div class="card">
-      ${buildDonut(otSegs, `${totalOTHours.toFixed(2)} ชม.`, 'OT รวม')}
+      ${buildDonut(otSegs, `${reportTime(totalOTHours)} ชม.`, 'OT รวม')}
     </div>` : ''}
 
     <div class="sec-title">จำนวนวันทำงาน</div>
@@ -3994,16 +4060,16 @@ function renderMonthly() {
     <div class="sec-title">รายละเอียดรายได้</div>
     <div class="card">
       <table class="pay-table">
-        <tr><td>เงินเดือน</td><td class="plus">${reportBaht(SALARY)}</td></tr>
-        <tr><td>เบี้ยขยัน</td><td class="plus">${reportBaht(ALLOWANCE)}</td></tr>
-        ${tot100>0?`<tr><td style="font-size:12px">OT${+C2.OT100_RATE||100}×${hr100.toFixed(2)}ชม.</td><td class="plus">${reportBaht(tot100)}</td></tr>`:''}
-        ${tot150>0?`<tr><td style="font-size:12px">OT${+C2.OT150_RATE||150}×${hr150.toFixed(2)}ชม.</td><td class="plus">${reportBaht(tot150)}</td></tr>`:''}
-        ${tot200>0?`<tr><td style="font-size:12px">OT${+C2.OT200_RATE||200}×${hr200.toFixed(2)}ชม.</td><td class="plus">${reportBaht(tot200)}</td></tr>`:''}
-        ${totCustom>0?`<tr><td style="font-size:12px">OT Custom</td><td class="plus">${reportBaht(totCustom)}</td></tr>`:''}
-        ${totTrans>0?`<tr><td style="font-size:12px">ค่าเดินทางก่อน-หลังเวลา : ${TRANSPORT_RATE}×${transCnt} รอบ</td><td class="plus">${reportBaht(totTrans)}</td></tr>`:''}
-        ${totSpecial>0?`<tr><td style="font-size:12px">ค่าเดินทางพิเศษ : ${specialCnt} รอบ</td><td class="plus">${reportBaht(totSpecial)}</td></tr>`:''}
+        <tr><td>เงินเดือน</td><td class="plus">${reportBaht(SALARY,false)}</td></tr>
+        <tr><td>เบี้ยขยัน</td><td class="plus">${reportBaht(ALLOWANCE,false)}</td></tr>
+        ${tot100>0?`<tr><td style="font-size:12px">OT${+C2.OT100_RATE||100}×${reportTime(hr100)}ชม.</td><td class="plus">${reportBaht(tot100,false)}</td></tr>`:''}
+        ${tot150>0?`<tr><td style="font-size:12px">OT${+C2.OT150_RATE||150}×${reportTime(hr150)}ชม.</td><td class="plus">${reportBaht(tot150,false)}</td></tr>`:''}
+        ${tot200>0?`<tr><td style="font-size:12px">OT${+C2.OT200_RATE||200}×${reportTime(hr200)}ชม.</td><td class="plus">${reportBaht(tot200,false)}</td></tr>`:''}
+        ${totCustom>0?`<tr><td style="font-size:12px">OT Custom</td><td class="plus">${reportBaht(totCustom,false)}</td></tr>`:''}
+        ${totTrans>0?`<tr><td style="font-size:12px">ค่าเดินทางก่อน-หลังเวลา : ${TRANSPORT_RATE}×${transCnt} รอบ</td><td class="plus">${reportBaht(totTrans,false)}</td></tr>`:''}
+        ${totSpecial>0?`<tr><td style="font-size:12px">ค่าเดินทางพิเศษ : ${specialCnt} รอบ</td><td class="plus">${reportBaht(totSpecial,false)}</td></tr>`:''}
         <tr class="hi"><td>รวมทั้งหมด</td><td>${reportBaht(totalIncome)}</td></tr>
-        <tr><td>หัก ปกส.</td><td class="minus">-${reportBaht(SOCIAL_SEC)}</td></tr>
+        <tr><td>หัก ปกส.</td><td class="minus">-${reportBaht(SOCIAL_SEC,false)}</td></tr>
         <tr class="hi"><td>คงเหลือหลังหัก</td><td>${reportBaht(netAfterSoc)}</td></tr>
       </table>
     </div>
@@ -4338,7 +4404,7 @@ function dashMonthListHTML(pts) {
     const prev = rev[i + 1];
     const chg = prev && prev.net ? ((p.net - prev.net) / prev.net * 100) : null;
     const up = chg != null && chg >= 0;
-    return `<div class="dm-row" onclick="STATE.selectedPeriod='${p.period}'; STATE.expandedYear=periodYear('${p.period}'); APP.tab('monthly');">
+    return `<div class="dm-row" onclick="STATE.manualPeriod=STATE.selectedPeriod='${p.period}'; STATE.expandedYear=periodYear('${p.period}'); APP.tab('monthly');">
       <div class="dm-ic">${periodShortTH(p.period)}</div>
       <div class="dm-main"><div class="dm-nm">${p.days} วันทำงาน · OT ${p.otHr.toFixed(1)} ชม.</div></div>
       <div class="dm-right"><div class="dm-net">${fmtBaht(p.net)}</div>${chg != null ? `<div class="dm-chg ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(chg).toFixed(0)}%</div>` : ''}</div>
@@ -4823,11 +4889,11 @@ function renderDashboard() {
 }
 
 /* ── HELPERS ── */
-function selectPeriod(p) { STATE.selectedPeriod = p; renderMonthly(); }
+function selectPeriod(p) { STATE.manualPeriod = STATE.selectedPeriod = p; renderMonthly(); }
 // เลือกปี: คงเดือนเดิมไว้ ย้ายไปปีที่กด
 function selectYear(y) {
   const m = parseInt((STATE.selectedPeriod||'').split('-')[1], 10) || (new Date().getMonth()+1);
-  STATE.selectedPeriod = makePeriod(y, m);
+  STATE.manualPeriod = STATE.selectedPeriod = makePeriod(y, m);
   STATE.expandedYear = y;
   renderMonthly();
 }
@@ -4839,7 +4905,7 @@ function stepMonth(delta) {
   m += delta;
   if (m < 1) { m = 12; y--; }
   else if (m > 12) { m = 1; y++; }
-  STATE.selectedPeriod = makePeriod(y, m);
+  STATE.manualPeriod = STATE.selectedPeriod = makePeriod(y, m);
   STATE.expandedYear = y;
   renderMonthly();
 }
@@ -4850,7 +4916,7 @@ function stepYear(delta) {
   if (isNaN(y)||isNaN(m)) { const d=new Date(); y=d.getFullYear(); m=d.getMonth()+1; }
   y += delta;
   if (y < 2000) y = 2000; else if (y > 2100) y = 2100;
-  STATE.selectedPeriod = makePeriod(y, m);
+  STATE.manualPeriod = STATE.selectedPeriod = makePeriod(y, m);
   STATE.expandedYear = y;
   renderMonthly();
 }

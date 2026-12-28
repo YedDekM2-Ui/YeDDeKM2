@@ -1836,7 +1836,8 @@ body #app #page-cash .section-head{margin-bottom:0}
 #page-cash #fuel{border:1px solid #ccdae4;background:#eaf2fa;color:#224d73;border-radius:12px;margin:10px 0;padding:9px 12px}
 #page-cash #fuel summary{font-size:14px}
 #cWalletForm [hidden]{display:none!important}
-#page-cash #cQuick{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#page-cash #cQuick{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#page-cash #cQuick button{white-space:normal;text-wrap:balance}
 #cWalletForm,#fuelForm{display:grid;gap:12px;padding:7px 0 3px}
 #fuelDate{font-size:13px}
 #page-cash #fuelSave{background:#2b5278;color:white}
@@ -2216,7 +2217,7 @@ body:has(#clockPicker[open]){overflow:hidden}
  <details id="cDriver"><summary>เงินสดและวอลเลทคุณหมอ (SCB) · <span id="cWalletBalance">รอแจ้งยอด</span></summary>
  <div id="cWalletInfo"></div>
  <form id="cWalletForm">
- <label>รายการ<select id="cWalletKind"><option value="topup">คุณหมอเติมวอลเลท</option><option value="opening">ยอดยกมาสิ้น 31 ธ.ค. 2569</option><option value="end">วันสุดท้ายที่ได้รับค่าอาหาร</option><option value="toll">ค่าผ่านทางอุดมสุข</option><option value="parking">ค่าที่จอดรถ เซียร์</option><option value="otherParking">ค่าที่จอดรถ</option></select></label><label id="cWalletWhere">สถานที่จอดรถ<input id="cWalletPlace" maxlength="60" required></label>
+ <label>รายการ<select id="cWalletKind"><option value="topup">คุณหมอเติมวอลเลท</option><option value="opening">ยอดยกมาสิ้น 31 ธ.ค. 2569</option><option value="end">วันสุดท้ายที่ได้รับค่าอาหาร</option><option value="toll">ค่าผ่านทางอุดมสุข</option><option value="otherParking">ค่าที่จอดรถ</option></select></label><label id="cWalletWhere">สถานที่จอดรถ<input id="cWalletPlace" maxlength="60" required></label>
  <label id="cWalletPay">หักจาก<select id="cWalletSource" required><option value="">เลือกบัญชี</option><option value="CASH">เงินสด</option><option value="SCB">วอลเลทคุณหมอ (SCB)</option></select></label>
  <label id="cWalletSlip">อ่านยอดจากสลิปผ่าน Google Drive ชั่วคราว<input type="file" accept="image/*" id="cWalletPhoto"></label><small id="cWalletMsg" role="status"></small>
  <div class="cPair"><label>วันที่<input type="date" id="cWalletDate" required></label><label id="cWalletLabel">จำนวนเงิน (บาท)<input id="cWalletAmount" inputmode="decimal" required></label></div>
@@ -5259,7 +5260,7 @@ function mode(k){
  $('Cat').append(g)}
 }
 const driverLabels={otherParking:'ค่าที่จอดรถ',toll:'ค่าผ่านทางอุดมสุข',parking:'ค่าที่จอดรถ เซียร์',topup:'คุณหมอเติมวอลเลท',meal:'ค่าอาหารกลางวันพขร.'};
-for(const k of ['toll','parking','topup','otherParking']){
+for(const k of ['toll','topup','otherParking']){
  const btn=nodeQuick(k);
  $('Quick').append(btn);
 }
@@ -5373,7 +5374,7 @@ function drawDriver(){
  k.options[1].disabled=d.opening!=null||todayStr()<'2027-01-01';
  k.options[2].disabled=!!d.end;
  if(k.selectedOptions[0]?.disabled)k.value='topup';
- const opening=k.value==='opening',last=k.value==='end',expense=['parking','toll','otherParking'].includes(k.value);
+ const opening=k.value==='opening',last=k.value==='end',expense=['toll','otherParking'].includes(k.value);
  $('WalletWhere').hidden=k.value!=='otherParking';$('WalletPlace').disabled=busy||k.value!=='otherParking';
  $('WalletPay').hidden=!expense;
  $('WalletSource').disabled=!expense||busy;
@@ -5416,7 +5417,7 @@ $('WalletForm').onsubmit=async e=>{
  try{
   const kind=$('WalletKind').value,date=$('WalletDate').value;
   const n=kind==='end'?0:cents($('WalletAmount').value);
-  const expense=['toll','parking','otherParking'].includes(kind),source=expense?$('WalletSource').value:'SCB';
+  const expense=['toll','otherParking'].includes(kind),source=expense?$('WalletSource').value:'SCB';
   if(!source||expense&&n<=0)throw Error('เลือกบัญชีและระบุยอด');
   if(kind==='topup'&&n<=0)throw Error('ยอดเติมต้องมากกว่า 0');
   const place=kind==='otherParking'?$('WalletPlace').value.trim():'';

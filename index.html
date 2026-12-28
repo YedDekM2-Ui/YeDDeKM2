@@ -1835,7 +1835,9 @@ body #app #page-cash .section-head{margin-bottom:0}
 
 #page-cash #fuel{border:1px solid #ccdae4;background:#eaf2fa;color:#224d73;border-radius:12px;margin:10px 0;padding:9px 12px}
 #page-cash #fuel summary{font-size:14px}
-#fuelForm{display:grid;gap:12px;padding:7px 0 3px}
+#cWalletForm [hidden]{display:none!important}
+#page-cash #cQuick{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#cWalletForm,#fuelForm{display:grid;gap:12px;padding:7px 0 3px}
 #fuelDate{font-size:13px}
 #page-cash #fuelSave{background:#2b5278;color:white}
 
@@ -2211,6 +2213,15 @@ body:has(#clockPicker[open]){overflow:hidden}
  <label>ยอดจริงสิ้นเดือนที่เลือก<input id="cActual" inputmode="decimal" placeholder="ยังไม่ได้ตรวจ"></label>
  <button id="cCheck">บันทึกยอดตรวจสอบ</button></details>
  <div id="cDiff"></div>
+ <details id="cDriver"><summary>เงินสดและวอลเลทคุณหมอ (SCB) · <span id="cWalletBalance">รอแจ้งยอด</span></summary>
+ <div id="cWalletInfo"></div>
+ <form id="cWalletForm">
+ <label>รายการ<select id="cWalletKind"><option value="topup">คุณหมอเติมวอลเลท</option><option value="opening">ยอดยกมาสิ้น 31 ธ.ค. 2569</option><option value="end">วันสุดท้ายที่ได้รับค่าอาหาร</option><option value="toll">ค่าผ่านทางอุดมสุข</option><option value="parking">ค่าที่จอดรถ เซียร์</option><option value="otherParking">ค่าที่จอดรถ</option></select></label><label id="cWalletWhere">สถานที่จอดรถ<input id="cWalletPlace" maxlength="60" required></label>
+ <label id="cWalletPay">หักจาก<select id="cWalletSource" required><option value="">เลือกบัญชี</option><option value="CASH">เงินสด</option><option value="SCB">วอลเลทคุณหมอ (SCB)</option></select></label>
+ <label id="cWalletSlip">อ่านยอดจากสลิปผ่าน Google Drive ชั่วคราว<input type="file" accept="image/*" id="cWalletPhoto"></label><small id="cWalletMsg" role="status"></small>
+ <div class="cPair"><label>วันที่<input type="date" id="cWalletDate" required></label><label id="cWalletLabel">จำนวนเงิน (บาท)<input id="cWalletAmount" inputmode="decimal" required></label></div>
+ <button id="cWalletSave" disabled>บันทึกวอลเลท</button>
+ </form><div id="cWalletRows"></div></details>
  <details id="fuel"><summary>บัตรน้ำมัน UOB · เติมน้ำมัน</summary>
 <form id="fuelForm"><div class="cPair"><label>ยอดเติม (บาท)<input id="fuelAmount" placeholder="0.00" inputmode="decimal" required></label><label>หมายเหตุ<input id="fuelMemo" maxlength="65"></label></div>
 <div class="cPair"><span id="fuelDate"></span><button id="fuelSave" disabled>บันทึก UOB</button></div></form></details>
@@ -5247,23 +5258,24 @@ function mode(k){
  for(const item of items.split(','))g.append(new Option(item,group+' / '+item));
  $('Cat').append(g)}
 }
-for(const [work,k,cat,text] of [['ขับรถ','in','ค่าโดยสาร','รับค่าเที่ยว'],['ขับรถ','out','น้ำมัน','เติมน้ำมัน'],['ร้านอาหาร','in','หน้าร้าน','ยอดขาย'],['ร้านอาหาร','out','วัตถุดิบ','ซื้อของสด'],['ฟรีแลนซ์','in','ฟรีแลนซ์','รับค่าจ้าง'],['ฟรีแลนซ์','out','อุปกรณ์','ซื้ออุปกรณ์'],['งานประจำ','in','เงินเดือน','เงินเดือน'],['ส่วนตัว','out','อาหารหลัก','ค่าอาหาร']]){
- const btn=document.createElement('button');btn.textContent=text;
- btn.matchKey=JSON.stringify([work,k,cat]);btn.order=$('Quick').children.length;btn.onclick=()=>{mode(k);markQuick(btn);$('Work').value=work;$('Note').value=text;
- $('Cat').value=Array.from($('Cat').options).find(o=>o.text===cat).value;
- $('Amount').focus();$('Amount').select()};
+const driverLabels={otherParking:'ค่าที่จอดรถ',toll:'ค่าผ่านทางอุดมสุข',parking:'ค่าที่จอดรถ เซียร์',topup:'คุณหมอเติมวอลเลท',meal:'ค่าอาหารกลางวันพขร.'};
+for(const k of ['toll','parking','topup','otherParking']){
+ const btn=nodeQuick(k);
  $('Quick').append(btn);
 }
-for(const id of ['Work','Note','Cat'])$(id).addEventListener('input',()=>markQuick(null));
-function rankQuick(){
- const counts=new Map();
- for(const r of data.rows){
-  const key=JSON.stringify([r.work,r.kind,r.category.split(' / ').pop()]);
-  counts.set(key,(counts.get(key)||0)+1);
- }
- const buttons=Array.from($('Quick').children);
- buttons.sort((a,b)=>(counts.get(b.matchKey)||0)-(counts.get(a.matchKey)||0)||a.order-b.order);
- $('Quick').replaceChildren(...buttons);
+function nodeQuick(k){
+ const b=document.createElement('button');b.type='button';
+ b.textContent=driverLabels[k]+(k==='toll'?' 5 บาท':'');
+ b.onclick=()=>{
+   if(!data||busy||reading)return;
+   $('Driver').open=true;
+   $('WalletKind').value=k;$('WalletKind').onchange();
+   markQuick(b);
+   $('WalletDate').value=$('Date').value;
+   $('Driver').scrollIntoView({block:'center'});
+   (k==='topup'?$('WalletAmount'):$('WalletSource')).focus();
+ };
+ return b;
 }
 function search(){for(const el of $('Rows').children)el.hidden=!el.textContent.toLowerCase().includes($('Search').value.trim().toLowerCase())}
 $('Search').oninput=search;
@@ -5298,7 +5310,8 @@ function draw(){
  for(const id of ['Save','Check','Print'])$(id).disabled=!data||busy||reading;
  document.getElementById('fuelSave').disabled=!data||busy||reading;
  if(!data)return;
- rankQuick();
+ drawDriver();
+
  const s=summary(data,month);
  $('Totals').replaceChildren();
  for(const [key,label] of [['opening','ยอดยกมา'],['close','ยอดคงเหลือ'],['plus','รายรับ'],['minus','รายจ่าย']]){
@@ -5346,6 +5359,81 @@ async function call(action,payload={}){
  toast($('Status').textContent,'err');const again=node('button','ซิงค์ใหม่');again.id='cRetry';again.onclick=()=>call('cashList');$('Status').append(again);return false}
  finally{busy=false;$('Save').textContent='บันทึกรายการ';document.getElementById('fuelSave').textContent='บันทึก UOB';for(const e of $('Form').elements)e.disabled=false;$('Quick').inert=false;draw()}
 }
+let driverRequest=null;
+function drawDriver(){
+ const d=data.driver;if(!d)return;
+ $('WalletBalance').textContent=d.balance==null?'รอยอดยกมา':fmt(d.balance)+' บาท';
+ const entries=d.history.filter(r=>r.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
+ const topups=entries.filter(r=>r.cents>0).reduce((n,r)=>n+r.cents,0);
+ const meals=entries.filter(r=>r.kind==='meal').length;
+ $('WalletInfo').textContent='ยอดยกมา '+fmt(d.opening)+' · เดือนที่เลือกเติม '+fmt(topups)+' · ค่าอาหาร '+meals+' วัน '+fmt(meals*10000)+' บาท · '+(d.end?'รับถึง '+d.end:'วันละ 100 บาท เวลา 12:00 น. เริ่ม 1 ม.ค. 2570')+' · เงินเติมไม่รวมในรายรับส่วนตัว';
+ const list=$('WalletRows');list.replaceChildren();
+ for(const r of entries)line(list,driverLabels[r.kind]+(r.place?' '+r.place:''),(r.cents>0?'+':'')+fmt(r.cents),workDateLabel(r.date));
+ const k=$('WalletKind'),date=$('WalletDate'),amount=$('WalletAmount');
+ k.options[1].disabled=d.opening!=null||todayStr()<'2027-01-01';
+ k.options[2].disabled=!!d.end;
+ if(k.selectedOptions[0]?.disabled)k.value='topup';
+ const opening=k.value==='opening',last=k.value==='end',expense=['parking','toll','otherParking'].includes(k.value);
+ $('WalletWhere').hidden=k.value!=='otherParking';$('WalletPlace').disabled=busy||k.value!=='otherParking';
+ $('WalletPay').hidden=!expense;
+ $('WalletSource').disabled=!expense||busy;
+ $('WalletSlip').hidden=k.value!=='topup';
+ $('WalletPhoto').disabled=busy||reading;
+ amount.readOnly=k.value==='toll';
+ if(amount.readOnly)amount.value='5';
+ date.min=last||opening?'2026-12-31':first+'-01';
+ date.max=last?'':todayStr();
+ if(opening)date.value='2026-12-31';
+ else if(!date.value||date.value<date.min)date.value=todayStr()<date.min?date.min:todayStr();
+ date.disabled=busy||opening;
+ $('WalletLabel').hidden=last;
+ amount.disabled=busy||last;
+ k.disabled=busy||reading;
+ $('WalletSave').disabled=busy||reading||(!last&&todayStr()<'2027-01-01');
+}
+$('WalletPhoto').onchange=async()=>{
+ const file=$('WalletPhoto').files[0];if(!file||busy||reading)return;
+ const msg=$('WalletMsg');reading=true;drawDriver();$('WalletAmount').value='';msg.textContent='กำลังอ่านสลิป…';
+ try{
+  const photo=await cashJpeg(file);
+  const access=await (await fetchWithTimeout(CONFIG.GAS_URL,{method:'POST',body:JSON.stringify({action:'driverSlipTicket'})},30000)).json();
+  if(!access.success||!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(access.url))throw Error();
+  // The TimeTrack key must never be sent to the OCR service.
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),60000);
+  let r;
+  try{r=await fetch(access.url,{method:'POST',signal:abort.signal,body:JSON.stringify({action:'driverReadSlip',ticket:access.ticket,photo:photo.split(',')[1]})})}
+  finally{clearTimeout(timer)}
+  const j=await r.json();
+  if(!j.success||!Number.isSafeInteger(j.cents)||j.cents<=0)throw Error();
+  $('WalletAmount').value=(j.cents/100).toFixed(2);
+  msg.textContent='ตรวจยอด ผู้โอน และวันที่ก่อนกดบันทึก';
+ }catch(e){msg.textContent='อ่านยอดไม่ชัด กรุณากรอกเอง'}
+ finally{reading=false;drawDriver()}
+};
+$('WalletKind').onchange=()=>{markQuick(null);$('WalletPlace').value='';$('WalletSource').value='';$('WalletMsg').textContent='';$('WalletPhoto').value='';$('WalletAmount').value='';$('WalletDate').value='';drawDriver()};
+$('WalletForm').onsubmit=async e=>{
+ e.preventDefault();if(!data||busy||reading)return;
+ try{
+  const kind=$('WalletKind').value,date=$('WalletDate').value;
+  const n=kind==='end'?0:cents($('WalletAmount').value);
+  const expense=['toll','parking','otherParking'].includes(kind),source=expense?$('WalletSource').value:'SCB';
+  if(!source||expense&&n<=0)throw Error('เลือกบัญชีและระบุยอด');
+  if(kind==='topup'&&n<=0)throw Error('ยอดเติมต้องมากกว่า 0');
+  const place=kind==='otherParking'?$('WalletPlace').value.trim():'';
+  if(kind==='otherParking'&&(!place||/^[=+@'\-]/.test(place)))throw Error('ตรวจสอบสถานที่จอดรถ');
+  const label=driverLabels[kind]+(place?' '+place:'');
+  const same=driverRequest&&driverRequest.place===place&&driverRequest.date===date&&driverRequest.cents===n&&driverRequest.kind===kind&&driverRequest.source===source;
+  if(kind==='topup'&&!same&&data.driver.history.some(r=>r.date===date&&r.cents===n)&&!confirm('มีเงินเติมจำนวนนี้ในวันเดียวกัน เพิ่มอีกรายการหรือไม่'))return;
+  if(expense&&!same&&(source==='CASH'?data.rows.some(r=>r.date===date&&r.cents===n&&r.note===label):data.driver.history.some(r=>r.date===date&&r.kind===kind&&r.cents===-n&&(r.place||'')===place))&&!confirm('รายการนี้มีแล้วในวันนี้ เพิ่มอีกครั้งหรือไม่'))return;
+  if(!expense&&kind!=='topup'&&!confirm(kind==='end'?'ยืนยันรับค่าอาหารวันสุดท้าย '+date+' แล้วหยุดรายการอัตโนมัติ?':'ยืนยันยอดยกมาวอลเลท '+fmt(n)+' บาท? บันทึกได้ครั้งเดียว'))return;
+  if(!same)driverRequest={place,kind,date,cents:n,source,id:crypto.randomUUID()};
+  const cash=source==='CASH';
+  const payload=cash?{id:driverRequest.id,date,kind:'out',work:'งานประจำ',note:label,category:'รถและเดินทาง / '+(kind==='toll'?'ค่าทางด่วน':'ค่าจอดรถ'),account:'CASH',cents:n}:driverRequest;
+  if(await call(cash?'cashAdd':'driverWallet',payload)){
+    driverRequest=null;$('WalletPlace').value='';$('WalletSource').value='';$('WalletAmount').value='';$('WalletPhoto').value='';$('WalletMsg').textContent='บันทึกแล้ว';drawDriver();
+  }
+ }catch(err){toast(err.message,'err')}
+};
 let fuelId=null;
 document.getElementById('fuelForm').onsubmit=async e=>{
  e.preventDefault();if(!data||busy||reading)return;
@@ -5364,15 +5452,19 @@ document.getElementById('fuelForm').onsubmit=async e=>{
  finally{amount.disabled=memo.disabled=false}
 };
 function resetPhoto(){photo='';$('Photo').value='';$('Preview').replaceChildren()}
-async function resize(file){
- if(!file)return;reading=true;$('Save').disabled=true;document.getElementById('fuelSave').disabled=true;resetPhoto();$('Status').textContent='กำลังย่อรูป…';
- try{
+async function cashJpeg(file){
  const pic=await createImageBitmap(file),can=document.createElement('canvas');
  const scale=Math.min(1,1440/Math.max(pic.width,pic.height));
  can.width=Math.max(1,Math.round(pic.width*scale));can.height=Math.max(1,Math.round(pic.height*scale));
  const ctx=can.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,can.width,can.height);ctx.drawImage(pic,0,0,can.width,can.height);pic.close();
  let result=can.toDataURL('image/jpeg',.76);if(result.length>1400000)result=can.toDataURL('image/jpeg',.55);
  if(result.length>1400000)throw Error();
+ return result;
+}
+async function resize(file){
+ if(!file)return;reading=true;$('Save').disabled=true;document.getElementById('fuelSave').disabled=true;resetPhoto();$('Status').textContent='กำลังย่อรูป…';
+ try{
+ const result=await cashJpeg(file);
  photo=result.split(',')[1];const img=new Image();img.src=result;
  const remove=node('button','เอารูปออก');remove.type='button';remove.onclick=resetPhoto;
  $('Preview').append(img,remove);$('Status').textContent='';

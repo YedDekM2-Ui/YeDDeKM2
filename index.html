@@ -2407,7 +2407,8 @@ function getDayType(dateStr, saved) {
   if (STATE.holidays && STATE.holidays.includes(cleanDate)) return 'holiday';
   if (STATE.wedSub  && STATE.wedSub.includes(cleanDate))   return 'wednesday';
   const d = new Date(cleanDate + 'T00:00:00');
-  if (d.getDay() === 3) return 'wednesday';
+  const moved = cleanDate === '2027-01-06' && STATE.wedSub?.includes('2027-01-11');
+  if (d.getDay() === 3 && !moved) return 'wednesday';
   return 'normal';
 }
 
@@ -3292,21 +3293,12 @@ const APP = {
 function renderHolidayChips() {
   const el = document.getElementById('hdChips');
   const cnt = document.getElementById('hdCount');
-  const h = STATE.holidays;
-  cnt.textContent = h.length + ' วัน';
-  if (!h.length) {
-    el.innerHTML = '<span style="font-size:12px;color:var(--n400)">ยังไม่มีข้อมูล — กด Sync เพื่อโหลด</span>';
-    return;
-  }
-  // แสดงเฉพาะปีปัจจุบัน+ปีหน้า และเรียงตามวันที่
-  const now = new Date().getFullYear();
-  el.innerHTML = h.slice().sort()
-    .filter(d => { const y = parseInt(d.split('-')[0]); return y >= now; })
-    .map(d => `<span class="hchip">${d} (${dayName(d)})</span>`).join('');
-  // ถ้ากรองแล้วไม่มีเลย ให้แสดงทั้งหมด
-  if (!el.innerHTML) {
-    el.innerHTML = h.slice().sort().map(d => `<span class="hchip">${d} (${dayName(d)})</span>`).join('');
-  }
+  const dates = [...new Set(STATE.holidays)].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const year = dates.length ? dates[dates.length-1].slice(0,4) : '';
+  const latest = dates.filter(d => d.startsWith(year + '-'));
+  cnt.textContent = (year ? 'ปี ' + (+year + 543) + ' · ' : '') + latest.length + ' วัน';
+  el.innerHTML = latest.map(d => `<span class="hchip">${d} (${dayName(d)})</span>`).join('') ||
+    '<span style="font-size:12px;color:var(--n400)">ยังไม่มีข้อมูล — กด Sync เพื่อโหลด</span>';
 }
 
 /* ── RENDER: CONFIG = ตารางเรท ──
@@ -3660,7 +3652,7 @@ function renderWeek(date,month=(date||todayStr()).slice(0,7)) {
     if(value===todayStr())btn.setAttribute('aria-current','date');
     
     const special=STATE.holidays.includes(value);
-    const wed=new Date(value+'T00:00:00Z').getUTCDay()===3;
+    const wed=new Date(value+'T00:00:00Z').getUTCDay()===3 && getDayType(value)!=='normal';
     const sub=STATE.wedSub.includes(value);
     const labels=[];
     if(wed) labels.push('วันหยุดประจำสัปดาห์');

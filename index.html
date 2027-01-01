@@ -5497,12 +5497,13 @@ $('Check').onclick=async()=>{
  if(await call('cashCheck',{month,opening,actual}))$('Recon').open=false;
  }catch(e){$('Status').textContent=e.message;toast(e.message,'err')}
 };
-function walletStatement(driver,m){
+function walletStatement(driver,m,today=todayStr()){
  const [year,monthNo]=m.split('-').map(Number);
  const count=new Date(Date.UTC(year,monthNo,0)).getUTCDate();
  const days=Array.from({length:count},(_,i)=>({date:m+'-'+String(i+1).padStart(2,'0'),in:0,out:0,items:[]}));
  let opening=driver.opening,topups=0,used=0;
  for(const r of driver.history){
+   if(r.date>today)continue;
    if(r.date<m+'-01'){if(opening!=null)opening+=r.cents;continue}
    if(!r.date.startsWith(m+'-'))continue;
    const day=days[Number(r.date.slice(-2))-1];
@@ -5513,7 +5514,7 @@ function walletStatement(driver,m){
  const carryIn=Math.max(0,opening??0),carryOut=Math.max(0,-(opening??0));
  const received=carryIn+topups;
  used+=carryOut;
- return {days,opening,carryIn,carryOut,received,used,close:opening==null?null:received-used};
+ return {days:days.filter(day=>day.items.length),monthEnd:days[count-1].date,opening,carryIn,carryOut,received,used,close:opening==null?null:received-used};
 }
 function paper(){
  const s=walletStatement(data.driver,month),p=document.getElementById('cashPaper');
@@ -5534,8 +5535,7 @@ function paper(){
    line('','ยอดยกมา '+previous+(s.opening==null?' (รอแจ้งยอด)':s.opening===0?' 0.00':''),s.carryIn,s.carryOut,'');
    for(const day of s.days){
      const date=day.date.slice(-2)+'/'+month.slice(5)+'/'+(y+543);
-     if(!day.items.length)line(date,'',0,0,'');
-     else if(compact&&day.items.length>1){
+     if(compact&&day.items.length>1){
        const kinds=[...new Set(day.items.map(r=>r.kind))];
        line(date,kinds.map(k=>labels[k]).join(' · '),day.in,day.out,'รวม '+day.items.length+' รายการ');
      }else for(const r of day.items){
@@ -5543,7 +5543,7 @@ function paper(){
      }
    }
    const total=body.insertRow();total.className='sum';
-   const end=todayStr()>=s.days[s.days.length-1].date;
+   const end=todayStr()>=s.monthEnd;
    for(const v of ['','รวมรับ / รวมใช้',fmt(s.received),fmt(s.used),(end?'คงเหลือ ':'คงเหลือล่าสุด ')+fmt(s.close)])total.insertCell().textContent=v;
  }
  p.replaceChildren(table);
